@@ -1,0 +1,11 @@
+Model Information:
+* title:	Hawkey's Basement 1998
+* source:	https://sketchfab.com/3d-models/hawkeys-basement-1998-742381a0077b4445992cd5efb62a2394
+* author:	loghawk360 (https://sketchfab.com/loghawk360)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Hawkey's Basement 1998" (https://sketchfab.com/3d-models/hawkeys-basement-1998-742381a0077b4445992cd5efb62a2394) by loghawk360 (https://sketchfab.com/loghawk360) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest - Automatic Demo</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Comic Neue', 'Comic Sans MS', cursive, sans-serif;
+        }
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        #demo-info {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            font-size: 16px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            max-width: 300px;
+        }
+        #interaction-message {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 20px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 10px;
+            display: none;
+        }
+        #puzzle-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #puzzle-content {
+            background: #16213e;
+            width: 80%;
+            height: 80%;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        #puzzle-title {
+            text-align: center;
+            font-size: 28px;
+            color: #e94560;
+            margin-bottom: 20px;
+        }
+        #circuit-container {
+            flex: 1;
+            background: #0f3460;
+            border-radius: 10px;
+            padding: 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .component {
+            width: 80%;
+            height: 60px;
+            background: #1a1a2e;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+            border: 2px solid #4cc9f0;
+        }
+        .terminal {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4cc9f0;
+            cursor: pointer;
+        }
+        .positive {
+            right: -10px;
+            background: #e94560;
+            box-shadow: 0 0 10px #e94560;
+        }
+        .negative {
+            left: -10px;
+            background: #4cc9f0;
+            box-shadow: 0 0 10px #4cc9f0;
+        }
+        .wire {
+            position: absolute;
+            height: 4px;
+            background: #4cc9f0;
+            transform-origin: 0 0;
+            z-index: 10;
+        }
+        .wire.positive {
+            background: #e94560;
+            box-shadow: 0 0 5px #e94560;
+        }
+        .wire.negative {
+            background: #4cc9f0;
+            box-shadow: 0 0 5px #4cc9f0;
+        }
+        #puzzle-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        #puzzle-message {
+            text-align: center;
+            min-height: 30px;
+            margin: 15px 0;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .success {
+            color: #4ade80;
+        }
+        .error {
+            color: #f87171;
+        }
+        button {
+            background: #0f3460;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 0 10px;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background: #e94560;
+            transform: translateY(-2px);
+        }
+        #close-puzzle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #e94560;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Joystick styles */
+        #joystick-container {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 120px;
+            height: 120px;
+            z-index: 100;
+            display: none; /* Hidden by default on desktop */
+        }
+        
+        #joystick-base {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        #joystick-thumb {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid rgba(255, 255, 255, 1);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Show joystick on mobile devices */
+        @media (max-width: 768px) {
+            #joystick-container {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="hud">
+            <div>Level 1 - Ruang Tamu (Demo Otomatis)</div>
+            <div id="energy-keys">Kunci Energi: 0/2</div>
+        </div>
+        <div id="demo-info">
+            <h3>Demo Otomatis</h3>
+            <p>Perhatikan karakter bergerak otomatis dan berinteraksi dengan objek:</p>
+            <ul>
+                <li>Berjalan ke panel listrik</li>
+                <li>Menyelesaikan puzzle kabel</li>
+                <li>Berjalan ke TV</li>
+                <li>Menyelesaikan puzzle TV</li>
+                <li>Pintu dapur terbuka</li>
+                <li>Berjalan ke pintu dan masuk ke Level 2</li>
+            </ul>
+        </div>
+        <div id="interaction-message">Tekan E untuk berinteraksi</div>
+        <div id="puzzle-overlay">
+            <div id="puzzle-content">
+                <div id="puzzle-title">Puzzle Kabel Listrik</div>
+                <div id="puzzle-message">Sambungkan kabel dalam urutan yang benar</div>
+                <div id="circuit-container">
+                    <div id="battery">
+                        <div class="component">
+                            <span class="component-name">Baterai</span>
+                            <div class="terminal positive" id="battery-pos"></div>
+                            <div class="terminal negative" id="battery-neg"></div>
+                        </div>
+                    </div>
+                    <div id="switch">
+                        <div class="component">
+                            <span class="component-name">Saklar</span>
+                            <div class="terminal positive" id="switch-pos"></div>
+                            <div class="terminal negative" id="switch-neg"></div>
+                        </div>
+                    </div>
+                    <div id="bulb">
+                        <div class="component">
+                            <span class="component-name">Lampu</span>
+                            <div class="terminal positive" id="bulb-pos"></div>
+                            <div class="terminal negative" id="bulb-neg"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="puzzle-controls">
+                    <button id="reset-puzzle">Reset</button>
+                    <button id="check-puzzle">Periksa</button>
+                </div>
+            </div>
+            <div id="close-puzzle">X</div>
+        </div>
+        
+        <!-- Joystick for mobile -->
+        <div id="joystick-container">
+            <div id="joystick-base">
+                <div id="joystick-thumb"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Include Three.js and GLTFLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Main variables
+        let scene, camera, renderer;
+        let miniMapCamera, miniMapRenderer;
+        let livingRoom, student;
+        let mixer, clock = new THREE.Clock();
+        let highlightPulse = 0;
+        let highlightDirection = 0.02;
+        
+        // Collision detection
+        let collisionObjects = [];
+        
+        // Game state
+        let gameState = {
+            energyKeys: 0,
+            puzzlesSolved: {
+                cable: false,
+                tv: false
+            },
+            doorUnlocked: false,
+            canTransition: false
+        };
+        
+        // Door object reference
+        let kitchenDoor = null;
+        let doorOpenProgress = 0;
+        let transitionTriggered = false;
+        
+        // Interactive objects
+        let interactiveObjects = [];
+        let selectedObject = null;
+        
+        // Movement variables
+        let moveForward = false;
+        let moveBackward = false;
+        let moveLeft = false;
+        let moveRight = false;
+        let studentSpeed = 0.07;
+        
+        // Puzzle state
+        let wires = [];
+        let connections = [];
+        let isDragging = false;
+        let dragStart = null;
+        let tempWire = null;
+        
+        // Demo automation variables
+        let demoMode = true;
+        let demoStage = 0; // 0: start, 1: move to cable panel, 2: solve cable puzzle, 3: move to TV, 4: solve TV puzzle, 5: move to door, 6: transition
+        let demoTimer = 0;
+        let targetPosition = null;
+
+        // Initialize the scene
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB); // Sky blue background
+            scene.fog = new THREE.Fog(0x87CEEB, 10, 20);
+
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 1.5, 2); // Better initial position
+
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.getElementById('container').appendChild(renderer.domElement);
+
+            // Create mini-map camera and renderer
+            createMiniMap();
+
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(3, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 1024;
+            directionalLight.shadow.mapSize.height = 1024;
+            scene.add(directionalLight);
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Initialize controls
+            initKeyboardControls();
+            initJoystickControls(); // Initialize mobile joystick controls
+            
+            // Initialize puzzle controls
+            initPuzzleControls();
+
+            // Load models
+            loadModels();
+            
+            // Start demo automation
+            setTimeout(startDemo, 3000); // Start demo after 3 seconds
+        }
+        
+        // Create mini-map
+        function createMiniMap() {
+            // Create mini-map camera (orthographic view from top) - closer view
+            miniMapCamera = new THREE.OrthographicCamera(-3, 3, 3, -3, 0.1, 100);
+            miniMapCamera.position.set(0, 8, 0); // Closer position above the scene
+            miniMapCamera.lookAt(0, 0, 0); // Look down at the center
+            miniMapCamera.up.set(0, 0, -1); // Adjust up vector
+            
+            // Create mini-map renderer
+            miniMapRenderer = new THREE.WebGLRenderer({ alpha: true });
+            miniMapRenderer.setSize(150, 150);
+            miniMapRenderer.domElement.style.position = 'absolute';
+            miniMapRenderer.domElement.style.top = '10px';
+            miniMapRenderer.domElement.style.right = '10px';
+            miniMapRenderer.domElement.style.border = '2px solid white';
+            miniMapRenderer.domElement.style.borderRadius = '50%'; // Circular minimap
+            miniMapRenderer.domElement.style.boxShadow = '0 0 10px rgba(0, 0, 0, 0.5)';
+            document.getElementById('container').appendChild(miniMapRenderer.domElement);
+        }
+        
+        // Initialize keyboard controls
+        function initKeyboardControls() {
+            document.addEventListener('keydown', (event) => {
+                switch (event.code) {
+                    case 'ArrowUp':
+                    case 'KeyW':
+                        moveForward = true;
+                        break;
+                    case 'ArrowLeft':
+                    case 'KeyA':
+                        moveLeft = true;
+                        break;
+                    case 'ArrowDown':
+                    case 'KeyS':
+                        moveBackward = true;
+                        break;
+                    case 'ArrowRight':
+                    case 'KeyD':
+                        moveRight = true;
+                        break;
+                    case 'KeyE':
+                        if (selectedObject) {
+                            interactWithObject(selectedObject);
+                        }
+                        break;
+                }
+            });
+            
+            document.addEventListener('keyup', (event) => {
+                switch (event.code) {
+                    case 'ArrowUp':
+                    case 'KeyW':
+                        moveForward = false;
+                        break;
+                    case 'ArrowLeft':
+                    case 'KeyA':
+                        moveLeft = false;
+                        break;
+                    case 'ArrowDown':
+                    case 'KeyS':
+                        moveBackward = false;
+                        break;
+                    case 'ArrowRight':
+                    case 'KeyD':
+                        moveRight = false;
+                        break;
+                }
+            });
+        }
+        
+        // Initialize mobile joystick controls
+        function initJoystickControls() {
+            const joystickContainer = document.getElementById('joystick-container');
+            const joystickThumb = document.getElementById('joystick-thumb');
+            const joystickBase = document.getElementById('joystick-base');
+            
+            let joystickActive = false;
+            let joystickCenterX, joystickCenterY;
+            let joystickRadius;
+            
+            // Get joystick dimensions
+            function getJoystickDimensions() {
+                const rect = joystickBase.getBoundingClientRect();
+                joystickCenterX = rect.left + rect.width / 2;
+                joystickCenterY = rect.top + rect.height / 2;
+                joystickRadius = rect.width / 2;
+            }
+            
+            // Initialize dimensions
+            getJoystickDimensions();
+            
+            // Handle window resize
+            window.addEventListener('resize', getJoystickDimensions);
+            
+            // Touch start event
+            joystickThumb.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                joystickActive = true;
+                joystickThumb.style.transition = 'none';
+            });
+            
+            // Touch move event
+            document.addEventListener('touchmove', (e) => {
+                if (!joystickActive) return;
+                e.preventDefault();
+                
+                const touch = e.touches[0];
+                const deltaX = touch.clientX - joystickCenterX;
+                const deltaY = touch.clientY - joystickCenterY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                
+                // Normalize direction
+                const normalizedX = deltaX / distance;
+                const normalizedY = deltaY / distance;
+                
+                // Limit to joystick radius
+                const clampedDistance = Math.min(distance, joystickRadius * 0.7);
+                const clampedX = normalizedX * clampedDistance;
+                const clampedY = normalizedY * clampedDistance;
+                
+                // Move thumb
+                joystickThumb.style.transform = `translate(calc(-50% + ${clampedX}px), calc(-50% + ${clampedY}px))`;
+                
+                // Update movement directions based on joystick position
+                // Forward/backward (Y axis)
+                if (clampedY < -15) {
+                    moveForward = true;
+                } else if (clampedY > 15) {
+                    moveBackward = true;
+                } else {
+                    moveForward = false;
+                    moveBackward = false;
+                }
+                
+                // Left/right (X axis)
+                if (clampedX < -15) {
+                    moveLeft = true;
+                } else if (clampedX > 15) {
+                    moveRight = true;
+                } else {
+                    moveLeft = false;
+                    moveRight = false;
+                }
+            });
+            
+            // Touch end event
+            document.addEventListener('touchend', (e) => {
+                if (!joystickActive) return;
+                e.preventDefault();
+                
+                joystickActive = false;
+                
+                // Reset thumb position
+                joystickThumb.style.transition = 'transform 0.2s ease-out';
+                joystickThumb.style.transform = 'translate(-50%, -50%)';
+                
+                // Reset movement
+                moveForward = false;
+                moveBackward = false;
+                moveLeft = false;
+                moveRight = false;
+            });
+        }
+        
+        // Initialize puzzle controls
+        function initPuzzleControls() {
+            document.getElementById('reset-puzzle').addEventListener('click', resetPuzzle);
+            document.getElementById('check-puzzle').addEventListener('click', checkPuzzleSolution);
+            document.getElementById('close-puzzle').addEventListener('click', closePuzzle);
+            
+            // Add event listeners for terminals
+            document.querySelectorAll('.terminal').forEach(terminal => {
+                terminal.addEventListener('mousedown', startDrag);
+            });
+            
+            // Add mouse events for dragging
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', endDrag);
+        }
+
+        // Load GLTF models
+        function loadModels() {
+            const loader = new THREE.GLTFLoader();
+            
+            // Load living room model
+            loader.load('./living_room_night_-_custom_home_environment/scene.gltf', (gltf) => {
+                livingRoom = gltf.scene;
+                livingRoom.scale.set(1, 1, 1);
+                livingRoom.position.set(0, 0, 0);
+                livingRoom.traverse((node) => {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                        
+                        // Make some objects interactive
+                        if (node.name.includes('Box043') || node.name.includes('RecordPlayer')) {
+                            node.userData.interactive = true;
+                            interactiveObjects.push(node);
+                        }
+                        
+                        // Identify kitchen door
+                        if (node.name.includes('Door') && node.name.includes('Kitchen')) {
+                            kitchenDoor = node;
+                            // Initially close the door
+                            node.rotation.y = 0; // Closed position
+                        }
+                        
+                        // Add collision objects (furniture, walls, etc.)
+                        // Add common furniture names to collision detection
+                        if (node.name.includes('Box') || node.name.includes('Seat') || 
+                            node.name.includes('Door') || node.name.includes('Roof') ||
+                            node.name.includes('Plane') || node.name.includes('fireplac')) {
+                            collisionObjects.push(node);
+                        }
+                    }
+                });
+                scene.add(livingRoom);
+            }, undefined, (error) => {
+                console.error('Error loading living room model:', error);
+            });
+
+            // Load walking character model
+            loader.load('./vivi_manga_student_girl_style.glb', (gltf) => {
+                student = gltf.scene;
+                student.scale.set(0.5, 0.5, 0.5);
+                student.position.set(0, 0, 0); // Position in the center of the living room
+                // Rotate the character to face forward (adjust as needed)
+                student.rotation.y = Math.PI; // Rotate 180 degrees to face forward
+                student.traverse((node) => {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                    }
+                });
+                
+                // Add animation mixer if animations exist
+                if (gltf.animations && gltf.animations.length > 0) {
+                    mixer = new THREE.AnimationMixer(student);
+                    const action = mixer.clipAction(gltf.animations[0]);
+                    action.play();
+                    // Store action for speed control
+                    student.userData.walkAction = action;
+                }
+                
+                scene.add(student);
+            }, undefined, (error) => {
+                console.error('Error loading Vivi Manga character model:', error);
+                
+                // Fallback to original student model if Vivi Manga model fails
+                loader.load('./japanese_anime_cute_long_hair_student/scene.gltf', (gltf) => {
+                    student = gltf.scene;
+                    student.scale.set(0.8, 0.8, 0.8);
+                    student.position.set(0, 0, 0); // Position in the center of the living room
+                    student.traverse((node) => {
+                        if (node.isMesh) {
+                            node.castShadow = true;
+                            node.receiveShadow = true;
+                        }
+                    });
+                    
+                    scene.add(student);
+                }, undefined, (error) => {
+                    console.error('Error loading fallback student model:', error);
+                });
+            });
+        }
+
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // Update mini-map
+            if (miniMapRenderer) {
+                miniMapRenderer.setSize(150, 150);
+            }
+        }
+        
+        // Start demo automation
+        function startDemo() {
+            demoMode = true;
+            demoStage = 1;
+            showMessage("Demo dimulai: Karakter berjalan ke panel listrik...", "success");
+        }
+        
+        // Move student to target position
+        function moveToTarget(targetX, targetZ) {
+            if (!student) return false;
+            
+            const dx = targetX - student.position.x;
+            const dz = targetZ - student.position.z;
+            const distance = Math.sqrt(dx * dx + dz * dz);
+            
+            if (distance < 0.5) {
+                // Close enough, stop movement
+                moveForward = false;
+                moveBackward = false;
+                moveLeft = false;
+                moveRight = false;
+                return true; // Reached target
+            }
+            
+            // Normalize direction
+            const normDx = dx / distance;
+            const normDz = dz / distance;
+            
+            // Reset movement
+            moveForward = false;
+            moveBackward = false;
+            moveLeft = false;
+            moveRight = false;
+            
+            // Set movement based on direction
+            if (Math.abs(normDx) > Math.abs(normDz)) {
+                // Move primarily in X direction
+                if (normDx > 0) {
+                    moveRight = true;
+                } else {
+                    moveLeft = true;
+                }
+            } else {
+                // Move primarily in Z direction
+                if (normDz > 0) {
+                    moveForward = true; // Moving "forward" in Z direction
+                } else {
+                    moveBackward = true;
+                }
+            }
+            
+            return false; // Not yet reached target
+        }
+        
+        // Demo automation
+        function runDemo() {
+            if (!demoMode || !student) return;
+            
+            demoTimer++;
+            
+            switch (demoStage) {
+                case 1: // Move to cable panel
+                    if (moveToTarget(-1, 2)) {
+                        demoStage = 2;
+                        setTimeout(() => {
+                            // Auto-interact with cable panel
+                            interactiveObjects.forEach(obj => {
+                                if (obj.name.includes('Box043')) {
+                                    interactWithObject(obj);
+                                }
+                            });
+                        }, 1000);
+                    }
+                    break;
+                    
+                case 2: // Solve cable puzzle
+                    if (document.getElementById('puzzle-overlay').style.display !== 'none') {
+                        // Auto-solve the puzzle
+                        setTimeout(autoSolveCablePuzzle, 2000);
+                    }
+                    break;
+                    
+                case 3: // Move to TV
+                    if (gameState.puzzlesSolved.cable) {
+                        if (moveToTarget(2, 1)) {
+                            demoStage = 4;
+                            setTimeout(() => {
+                                // Auto-interact with TV
+                                interactiveObjects.forEach(obj => {
+                                    if (obj.name.includes('RecordPlayer')) {
+                                        interactWithObject(obj);
+                                    }
+                                });
+                            }, 1000);
+                        }
+                    }
+                    break;
+                    
+                case 4: // Solve TV puzzle
+                    if (document.getElementById('puzzle-overlay').style.display !== 'none' && 
+                        document.getElementById('puzzle-title').textContent.includes('TV')) {
+                        // Auto-solve the TV puzzle
+                        setTimeout(autoSolveTVPuzzle, 2000);
+                    }
+                    break;
+                    
+                case 5: // Move to door
+                    if (gameState.puzzlesSolved.tv && gameState.doorUnlocked) {
+                        if (moveToTarget(4, 3)) {
+                            demoStage = 6;
+                            showMessage("Karakter mencapai pintu! Berpindah ke Level 2...", "success");
+                            setTimeout(() => {
+                                // Trigger level transition
+                                transitionTriggered = true;
+                                checkLevelTransition();
+                            }, 2000);
+                        }
+                    }
+                    break;
+            }
+        }
+        
+        // Auto-solve cable puzzle
+        function autoSolveCablePuzzle() {
+            // Connect in correct order: Battery+ → Switch+ → Bulb+ → Bulb- → Switch- → Battery-
+            const connectionsToMake = [
+                {start: 'battery-pos', end: 'switch-pos'},
+                {start: 'switch-pos', end: 'bulb-pos'},
+                {start: 'bulb-pos', end: 'bulb-neg'},
+                {start: 'bulb-neg', end: 'switch-neg'},
+                {start: 'switch-neg', end: 'battery-neg'}
+            ];
+            
+            // Create connections
+            connectionsToMake.forEach(conn => {
+                const startTerminal = document.getElementById(conn.start);
+                const endTerminal = document.getElementById(conn.end);
+                if (startTerminal && endTerminal) {
+                    createWire(startTerminal, endTerminal);
+                }
+            });
+            
+            // Check solution
+            setTimeout(() => {
+                document.getElementById('check-puzzle').click();
+                setTimeout(() => {
+                    if (gameState.puzzlesSolved.cable) {
+                        demoStage = 3;
+                        showMessage("Puzzle kabel berhasil! Karakter berjalan ke TV...", "success");
+                    }
+                }, 1000);
+            }, 1000);
+        }
+        
+        // Auto-solve TV puzzle (simplified)
+        function autoSolveTVPuzzle() {
+            // For demo, just mark as solved
+            showMessage('Berhasil! TV menyala dan menunjukkan rekaman ilmuwan.', 'success');
+            
+            // Update game state
+            if (!gameState.puzzlesSolved.tv) {
+                gameState.puzzlesSolved.tv = true;
+                gameState.energyKeys++;
+                document.getElementById('energy-keys').textContent = `Kunci Energi: ${gameState.energyKeys}/2`;
+                
+                // Unlock kitchen door
+                gameState.doorUnlocked = true;
+            }
+            
+            // Close puzzle after delay
+            setTimeout(() => {
+                closePuzzle();
+                demoStage = 5;
+                showMessage("Puzzle TV berhasil! Pintu dapur terbuka. Karakter berjalan ke pintu...", "success");
+            }, 2000);
+        }
+        
+        // Move student based on controls and update camera
+        function moveStudent() {
+            if (!student) return;
+            
+            // Store previous position for camera following and collision detection
+            const prevPosition = student.position.clone();
+            
+            // Move student based on keyboard input
+            if (moveForward) student.position.z -= studentSpeed;
+            if (moveBackward) student.position.z += studentSpeed;
+            if (moveLeft) student.position.x -= studentSpeed;
+            if (moveRight) student.position.x += studentSpeed;
+            
+            // Check for collisions
+            if (checkCollisions(student)) {
+                // Revert to previous position if collision detected
+                student.position.copy(prevPosition);
+            }
+            
+            // Make main camera follow the student
+            if (moveForward || moveBackward || moveLeft || moveRight) {
+                // Calculate movement delta
+                const deltaX = student.position.x - prevPosition.x;
+                const deltaZ = student.position.z - prevPosition.z;
+                
+                // Move camera to follow student with smoother tracking
+                camera.position.x += deltaX;
+                camera.position.z += deltaZ;
+                
+                // Adjust camera height to maintain better view
+                camera.position.y = student.position.y + 1.5;
+                
+                // Keep camera focused on student with slight offset for better view
+                camera.lookAt(student.position.x, student.position.y + 1.2, student.position.z);
+            }
+            
+            // Check for nearby interactive objects
+            checkNearbyObjects();
+        }
+        
+        // Check for collisions with objects in the scene
+        function checkCollisions(character) {
+            if (!character || collisionObjects.length === 0) return false;
+            
+            // Create a bounding box for the character
+            const characterBox = new THREE.Box3().setFromObject(character);
+            // Make it slightly smaller to allow some proximity to objects
+            characterBox.expandByScalar(-0.2);
+            
+            // Check collision with each object
+            for (const obj of collisionObjects) {
+                // Create bounding box for the object
+                const objectBox = new THREE.Box3().setFromObject(obj);
+                
+                // Check if boxes intersect
+                if (characterBox.intersectsBox(objectBox)) {
+                    return true; // Collision detected
+                }
+            }
+            
+            // Check boundaries (keep character within room)
+            // Assuming room boundaries based on typical living room size
+            const roomBoundaryX = 3.5; // X boundary
+            const roomBoundaryZ = 4.5; // Z boundary (longer room dimension)
+            if (Math.abs(character.position.x) > roomBoundaryX || 
+                Math.abs(character.position.z) > roomBoundaryZ) {
+                return true; // Out of bounds
+            }
+            
+            return false; // No collision
+        }
+        
+        // Check for nearby interactive objects
+        function checkNearbyObjects() {
+            if (!student || interactiveObjects.length === 0) return;
+            
+            let closestObject = null;
+            let minDistance = Infinity;
+            
+            // Find the closest interactive object
+            interactiveObjects.forEach(obj => {
+                // Calculate distance to object
+                const objPosition = new THREE.Vector3();
+                obj.getWorldPosition(objPosition);
+                const distance = student.position.distanceTo(objPosition);
+                
+                if (distance < minDistance && distance < 3.0) {
+                    minDistance = distance;
+                    closestObject = obj;
+                }
+            });
+            
+            // Update selected object
+            if (closestObject !== selectedObject) {
+                // Remove highlight from previously selected object
+                if (selectedObject) {
+                    selectedObject.traverse((child) => {
+                        if (child.isMesh) {
+                            // Reset to original color
+                            if (child.userData.originalColor) {
+                                child.material.emissive.setHex(child.userData.originalColor);
+                            } else {
+                                child.material.emissive.setHex(0x000000);
+                            }
+                        }
+                    });
+                }
+                
+                selectedObject = closestObject;
+                const message = document.getElementById('interaction-message');
+                
+                // Highlight the new selected object
+                if (selectedObject) {
+                    selectedObject.traverse((child) => {
+                        if (child.isMesh) {
+                            // Store original color if not already stored
+                            if (!child.userData.originalColor) {
+                                child.userData.originalColor = child.material.emissive.getHex();
+                            }
+                            // Set strong highlight color
+                            child.material.emissive.setHex(0x00ff00);
+                        }
+                    });
+                    
+                    message.style.display = 'block';
+                } else {
+                    message.style.display = 'none';
+                }
+            }
+        }
+        
+        // Update highlight pulse effect
+        function updateHighlightPulse() {
+            if (selectedObject) {
+                highlightPulse += highlightDirection;
+                if (highlightPulse > 1.0) {
+                    highlightPulse = 1.0;
+                    highlightDirection *= -1;
+                } else if (highlightPulse < 0.3) {
+                    highlightPulse = 0.3;
+                    highlightDirection *= -1;
+                }
+                
+                // Apply stronger pulsing highlight effect
+                const intensity = Math.floor(highlightPulse * 0xFF) * 0x010100; // More vibrant green
+                selectedObject.traverse((child) => {
+                    if (child.isMesh) {
+                        child.material.emissive.setHex(intensity);
+                    }
+                });
+            }
+        }
+        
+        // Interact with an object
+        function interactWithObject(object) {
+            if (!object) return;
+            
+            // Check what type of object it is
+            if (object.name.includes('Box043')) {
+                // Electrical panel - open cable puzzle
+                openPuzzle('cable');
+            } else if (object.name.includes('RecordPlayer')) {
+                // TV/Record player - check if we can interact
+                if (gameState.puzzlesSolved.cable) {
+                    openPuzzle('tv');
+                } else {
+                    showMessage('Puzzle kabel belum diselesaikan!', 'error');
+                }
+            }
+        }
+        
+        // Open puzzle overlay
+        function openPuzzle(puzzleType) {
+            const overlay = document.getElementById('puzzle-overlay');
+            const title = document.getElementById('puzzle-title');
+            const message = document.getElementById('puzzle-message');
+            
+            if (puzzleType === 'cable') {
+                title.textContent = 'Puzzle Kabel Listrik';
+                message.textContent = 'Sambungkan kabel dalam urutan yang benar: Baterai → Saklar → Lampu';
+            } else if (puzzleType === 'tv') {
+                title.textContent = 'Puzzle TV Tua';
+                message.textContent = 'Nyalakan TV dengan urutan yang benar';
+            }
+            
+            overlay.style.display = 'flex';
+        }
+        
+        // Close puzzle overlay
+        function closePuzzle() {
+            document.getElementById('puzzle-overlay').style.display = 'none';
+            resetPuzzle();
+        }
+        
+        // Show message
+        function showMessage(text, type) {
+            const message = document.getElementById('puzzle-message');
+            message.textContent = text;
+            message.className = type;
+            
+            // Clear message after 3 seconds
+            setTimeout(() => {
+                message.textContent = '';
+                message.className = '';
+            }, 3000);
+        }
+        
+        // Start dragging a wire
+        function startDrag(e) {
+            isDragging = true;
+            dragStart = e.target;
+            
+            // Create temporary wire
+            tempWire = document.createElement('div');
+            tempWire.className = `wire ${dragStart.classList.contains('positive') ? 'positive' : 'negative'}`;
+            document.getElementById('circuit-container').appendChild(tempWire);
+            
+            // Position wire at starting terminal
+            const rect = dragStart.getBoundingClientRect();
+            const containerRect = document.getElementById('circuit-container').getBoundingClientRect();
+            const x = rect.left + rect.width/2 - containerRect.left;
+            const y = rect.top + rect.height/2 - containerRect.top;
+            
+            tempWire.style.left = `${x}px`;
+            tempWire.style.top = `${y}px`;
+            tempWire.style.width = '0px';
+        }
+        
+        // Drag wire
+        function drag(e) {
+            if (!isDragging || !dragStart || !tempWire) return;
+            
+            // Update wire position
+            const containerRect = document.getElementById('circuit-container').getBoundingClientRect();
+            const startX = parseFloat(tempWire.style.left);
+            const startY = parseFloat(tempWire.style.top);
+            const endX = e.clientX - containerRect.left;
+            const endY = e.clientY - containerRect.top;
+            
+            // Calculate length and angle
+            const length = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+            
+            // Update wire
+            tempWire.style.width = `${length}px`;
+            tempWire.style.transform = `rotate(${angle}deg)`;
+        }
+        
+        // End dragging
+        function endDrag(e) {
+            if (!isDragging || !dragStart) return;
+            
+            isDragging = false;
+            
+            // Check if we dropped on a terminal
+            const element = document.elementFromPoint(e.clientX, e.clientY);
+            if (element && element.classList.contains('terminal') && element !== dragStart) {
+                // Check if terminals are compatible (positive to negative)
+                const isStartPositive = dragStart.classList.contains('positive');
+                const isEndPositive = element.classList.contains('positive');
+                
+                if (isStartPositive !== isEndPositive) {
+                    // Valid connection - create permanent wire
+                    createWire(dragStart, element);
+                }
+            }
+            
+            // Remove temporary wire
+            if (tempWire) {
+                tempWire.remove();
+                tempWire = null;
+            }
+            
+            dragStart = null;
+        }
+        
+        // Create a permanent wire
+        function createWire(start, end) {
+            // Check if connection already exists
+            for (const conn of connections) {
+                if ((conn.start === start && conn.end === end) || 
+                    (conn.start === end && conn.end === start)) {
+                    return; // Connection already exists
+                }
+            }
+            
+            // Create wire element
+            const wire = document.createElement('div');
+            wire.className = `wire ${start.classList.contains('positive') ? 'positive' : 'negative'}`;
+            document.getElementById('circuit-container').appendChild(wire);
+            
+            // Store connection
+            connections.push({start, end, wire});
+            
+            // Position wire
+            updateWirePosition(wire, start, end);
+        }
+        
+        // Update wire position
+        function updateWirePosition(wire, start, end) {
+            const containerRect = document.getElementById('circuit-container').getBoundingClientRect();
+            const startRect = start.getBoundingClientRect();
+            const endRect = end.getBoundingClientRect();
+            
+            const startX = startRect.left + startRect.width/2 - containerRect.left;
+            const startY = startRect.top + startRect.height/2 - containerRect.top;
+            const endX = endRect.left + endRect.width/2 - containerRect.left;
+            const endY = endRect.top + endRect.height/2 - containerRect.top;
+            
+            // Calculate length and angle
+            const length = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+            
+            // Position wire
+            wire.style.left = `${startX}px`;
+            wire.style.top = `${startY}px`;
+            wire.style.width = `${length}px`;
+            wire.style.transform = `rotate(${angle}deg)`;
+        }
+        
+        // Reset puzzle
+        function resetPuzzle() {
+            // Remove all wires
+            connections.forEach(conn => conn.wire.remove());
+            connections = [];
+            
+            // Clear messages
+            document.getElementById('puzzle-message').textContent = '';
+            document.getElementById('puzzle-message').className = '';
+        }
+        
+        // Check puzzle solution
+        function checkPuzzleSolution() {
+            const overlay = document.getElementById('puzzle-overlay');
+            const title = document.getElementById('puzzle-title').textContent;
+            
+            if (title.includes('Kabel')) {
+                // Check if circuit is correctly connected
+                // Correct sequence: Battery+ → Switch+ → Bulb+ → Bulb- → Switch- → Battery-
+                const batteryPos = document.getElementById('battery-pos');
+                const batteryNeg = document.getElementById('battery-neg');
+                const switchPos = document.getElementById('switch-pos');
+                const switchNeg = document.getElementById('switch-neg');
+                const bulbPos = document.getElementById('bulb-pos');
+                const bulbNeg = document.getElementById('bulb-neg');
+                
+                // Check connections
+                const connectionsExist = [
+                    isConnected(batteryPos, switchPos),
+                    isConnected(switchPos, bulbPos),
+                    isConnected(bulbPos, bulbNeg),
+                    isConnected(bulbNeg, switchNeg),
+                    isConnected(switchNeg, batteryNeg)
+                ];
+                
+                // Check if all required connections exist
+                const isCorrect = connectionsExist.every(conn => conn);
+                
+                if (isCorrect) {
+                    // Success
+                    showMessage('Berhasil! Kabel tersambung dengan benar.', 'success');
+                    
+                    // Update game state
+                    if (!gameState.puzzlesSolved.cable) {
+                        gameState.puzzlesSolved.cable = true;
+                        gameState.energyKeys++;
+                        document.getElementById('energy-keys').textContent = `Kunci Energi: ${gameState.energyKeys}/2`;
+                    }
+                    
+                    // Close puzzle after delay
+                    setTimeout(() => {
+                        closePuzzle();
+                    }, 2000);
+                } else {
+                    // Failure
+                    showMessage('Gagal! Koneksi salah. Coba lagi.', 'error');
+                }
+            } else if (title.includes('TV')) {
+                // For TV puzzle, we'll assume it's solved for this demo
+                // In a full implementation, this would check the actual TV sequence
+                showMessage('Berhasil! TV menyala dan menunjukkan rekaman ilmuwan.', 'success');
+                
+                // Update game state
+                if (!gameState.puzzlesSolved.tv) {
+                    gameState.puzzlesSolved.tv = true;
+                    gameState.energyKeys++;
+                    document.getElementById('energy-keys').textContent = `Kunci Energi: ${gameState.energyKeys}/2`;
+                    
+                    // Unlock kitchen door
+                    gameState.doorUnlocked = true;
+                }
+                
+                // Close puzzle after delay
+                setTimeout(() => {
+                    closePuzzle();
+                }, 2000);
+            }
+        }
+        
+        // Check if two terminals are connected
+        function isConnected(terminal1, terminal2) {
+            for (const conn of connections) {
+                if ((conn.start === terminal1 && conn.end === terminal2) || 
+                    (conn.start === terminal2 && conn.end === terminal1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        // Check for level transition
+        function checkLevelTransition() {
+            if (gameState.canTransition && student && !transitionTriggered) {
+                // Define transition area (near kitchen door)
+                // Adjust these coordinates based on your scene layout
+                const transitionX = 4.0; // Near the kitchen door
+                const transitionZ = 3.0;
+                
+                // Check if character is near the transition point
+                const distance = Math.sqrt(
+                    Math.pow(student.position.x - transitionX, 2) + 
+                    Math.pow(student.position.z - transitionZ, 2)
+                );
+                
+                // If character is within 1 unit of transition point
+                if (distance < 1.0) {
+                    transitionTriggered = true;
+                    showMessage('Memasuki dapur... Level 2 dimuat.', 'success');
+                    
+                    // Fade out effect
+                    const fadeOverlay = document.createElement('div');
+                    fadeOverlay.style.position = 'absolute';
+                    fadeOverlay.style.top = '0';
+                    fadeOverlay.style.left = '0';
+                    fadeOverlay.style.width = '100%';
+                    fadeOverlay.style.height = '100%';
+                    fadeOverlay.style.backgroundColor = 'black';
+                    fadeOverlay.style.opacity = '0';
+                    fadeOverlay.style.zIndex = '300';
+                    fadeOverlay.style.transition = 'opacity 1s ease';
+                    document.getElementById('container').appendChild(fadeOverlay);
+                    
+                    // Start fade out
+                    setTimeout(() => {
+                        fadeOverlay.style.opacity = '1';
+                    }, 100);
+                    
+                    // Load next level after fade
+                    setTimeout(() => {
+                        window.location.href = 'kitchen.html';
+                    }, 1500);
+                }
+            }
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+            
+            // Update animation mixer
+            if (mixer) {
+                // Adjust animation speed based on movement
+                const isMoving = moveForward || moveBackward || moveLeft || moveRight;
+                mixer.timeScale = isMoving ? 1.0 : 0.5; // Slower animation when idle
+                mixer.update(delta);
+                
+                // Also adjust specific action speed
+                if (student && student.userData.walkAction) {
+                    student.userData.walkAction.setEffectiveTimeScale(isMoving ? 1.0 : 0.5);
+                }
+            }
+            
+            // Run demo automation
+            runDemo();
+            
+            // Move student character and update camera
+            moveStudent();
+            
+            // Update highlight pulse effect
+            updateHighlightPulse();
+            
+            // Animate door opening if unlocked
+            if (gameState.doorUnlocked && kitchenDoor && doorOpenProgress < 1) {
+                doorOpenProgress += 0.01;
+                // Rotate door open (adjust axis and angle as needed for the model)
+                kitchenDoor.rotation.y = Math.PI * 0.5 * doorOpenProgress; // Open 90 degrees
+                
+                // Enable transition when door is fully open
+                if (doorOpenProgress >= 1) {
+                    gameState.canTransition = true;
+                    showMessage('Pintu dapur terbuka! Anda dapat melanjutkan ke Level 2.', 'success');
+                }
+            }
+            
+            // Check for level transition
+            checkLevelTransition();
+            
+            // Render main scene
+            renderer.render(scene, camera);
+            
+            // Render mini-map if available
+            if (miniMapRenderer && miniMapCamera && student) {
+                // Update mini-map camera to follow student
+                miniMapCamera.position.x = student.position.x;
+                miniMapCamera.position.z = student.position.z;
+                
+                // Render mini-map
+                miniMapRenderer.render(scene, miniMapCamera);
+            }
+        }
+
+        // Start everything
+        init();
+        animate();
+    </script>
+</body>
+</html>

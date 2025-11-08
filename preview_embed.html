@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest Preview</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .preview-container {
+            padding: 20px;
+        }
+        iframe {
+            width: 100%;
+            height: 700px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+        }
+        .instructions {
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+        .instructions h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .instructions ul {
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin-bottom: 10px;
+        }
+        .key {
+            display: inline-block;
+            padding: 2px 6px;
+            background-color: #eee;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Energy Quest - Level 1 Preview</h1>
+            <p>Interactive 3D Environment</p>
+        </div>
+        
+        <div class="preview-container">
+            <iframe src="http://localhost:8001" frameborder="0" allowfullscreen></iframe>
+        </div>
+        
+        <div class="instructions">
+            <h3>How to Play:</h3>
+            <ul>
+                <li>Use <span class="key">W</span>, <span class="key">A</span>, <span class="key">S</span>, <span class="key">D</span> keys or <span class="key">Arrow Keys</span> to move around</li>
+                <li>Approach interactive objects (highlighted in green) and press <span class="key">E</span> to interact</li>
+                <li>Solve puzzles to collect energy keys</li>
+                <li>Collect both energy keys to unlock the kitchen door</li>
+                <li>Walk through the open door to proceed to the next level</li>
+            </ul>
+            
+            <h3>Features:</h3>
+            <ul>
+                <li>3D living room environment with interactive objects</li>
+                <li>Electrical circuit puzzle to solve</li>
+                <li>TV puzzle to complete</li>
+                <li>Minimap in the top-right corner</li>
+                <li>Character animation that responds to movement</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

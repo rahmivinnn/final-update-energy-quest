@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Model Test</title>
+    <style>
+        body { 
+            margin: 0; 
+            background: #000;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            padding: 20px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h2>Model Test</h2>
+        <div id="status">Testing models...</div>
+        <div id="results"></div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    
+    <script>
+        let scene, camera, renderer;
+        
+        init();
+        
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x222222);
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 5);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+            
+            // Add lighting
+            const light = new THREE.AmbientLight(0xffffff, 1);
+            scene.add(light);
+            
+            // Test with living room model first (known to work)
+            testModel('./living_room_night_-_custom_home_environment/scene.gltf', 'Living Room');
+        }
+        
+        function testModel(path, name) {
+            const loader = new THREE.GLTFLoader();
+            
+            loader.load(
+                path,
+                function (gltf) {
+                    document.getElementById('results').innerHTML += `<p style="color: green;">✓ ${name} model loaded successfully</p>`;
+                    console.log(`${name} model loaded:`, gltf);
+                    
+                    // If this is the living room, test kitchen next
+                    if (name === 'Living Room') {
+                        testModel('./kitchen_hand_painted/scene.gltf', 'Kitchen');
+                    }
+                },
+                undefined,
+                function (error) {
+                    document.getElementById('results').innerHTML += `<p style="color: red;">✗ Error loading ${name} model: ${error.message}</p>`;
+                    console.error(`Error loading ${name} model:`, error);
+                    
+                    // If living room fails, still try kitchen
+                    if (name === 'Living Room') {
+                        testModel('./kitchen_hand_painted/scene.gltf', 'Kitchen');
+                    }
+                }
+            );
+        }
+        
+        // Simple animation
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+    </script>
+</body>
+</html>

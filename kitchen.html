@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest - Level 2 Kitchen</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Comic Neue', 'Comic Sans MS', cursive, sans-serif;
+        }
+        
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        #interaction-message {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 20px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        /* Instructions button */
+        #instructions-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background-color: white;
+            border-radius: 50%;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+            transition: all 0.3s ease;
+            color: #333;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            border: 2px solid #ddd;
+        }
+        
+        #instructions-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="hud">
+            <div>Level 2 - Dapur</div>
+            <div id="energy-keys">Kunci Energi: 0/2</div>
+        </div>
+        <div id="interaction-message">Tekan E untuk berinteraksi</div>
+        
+        <!-- Instructions Button -->
+        <div id="instructions-btn">?</div>
+    </div>
+
+    <!-- Include Three.js and GLTFLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Main variables
+        let scene, camera, renderer;
+        let miniMapCamera, miniMapRenderer;
+        let kitchen;
+        let clock = new THREE.Clock();
+        
+        // Interactive objects
+        let interactiveObjects = [];
+        let selectedObject = null;
+        
+        // Game state
+        let gameState = {
+            energyKeys: 0,
+            puzzlesSolved: {
+                cable: false,
+                tv: false
+            },
+            doorUnlocked: false,
+            canTransition: false,
+            transitionTriggered: false
+        };
+        
+        // Door object reference
+        let labDoor = null;
+        
+        // Movement variables
+        let moveForward = false;
+        let moveBackward = false;
+        let moveLeft = false;
+        let moveRight = false;
+        let playerSpeed = 0.1;
+        
+        // Collision objects
+        let collisionObjects = [];
+        
+        // Initialize the scene
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x222222); // Dark gray background instead of blue
+
+            // Create camera (first-person view)
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 1.6, 3); // Position to see the kitchen initially
+
+            // Create renderer
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.shadowMap.enabled = true;
+                renderer.setClearColor(0x222222); // Set clear color to match background
+                document.getElementById('container').appendChild(renderer.domElement);
+                console.log('Renderer created successfully');
+                document.getElementById('info').textContent = 'Renderer created successfully';
+            } catch (e) {
+                console.error('Error creating renderer:', e);
+                document.getElementById('info').textContent = 'Error initializing 3D renderer. Please check browser compatibility.';
+                return;
+            }
+
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            console.log('Ambient light added');
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(3, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 1024;
+            directionalLight.shadow.mapSize.height = 1024;
+            scene.add(directionalLight);
+            console.log('Directional light added');
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Initialize controls
+            initKeyboardControls();
+            
+            // Create mini-map
+            createMiniMap();
+            
+            // Load models
+            document.getElementById('info').textContent = 'Loading kitchen model...';
+            loadModels();
+            
+            // Start animation
+            animate();
+        }
+        
+        // Create mini-map
+        function createMiniMap() {
+            // Create mini-map camera (orthographic view from top)
+            miniMapCamera = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 100);
+            miniMapCamera.position.set(0, 3, 0); // Much closer position above the scene
+            miniMapCamera.lookAt(0, 0, 0); // Look down at the center
+            miniMapCamera.up.set(0, 0, -1); // Adjust up vector
+            
+            // Create mini-map renderer
+            miniMapRenderer = new THREE.WebGLRenderer({ alpha: true });
+            miniMapRenderer.setSize(150, 150);
+            miniMapRenderer.domElement.style.position = 'absolute';
+            miniMapRenderer.domElement.style.top = '20px';
+            miniMapRenderer.domElement.style.right = '20px';
+            miniMapRenderer.domElement.style.border = '4px solid rgba(0, 200, 255, 0.8)'; // Thick border as required
+            miniMapRenderer.domElement.style.borderRadius = '50%'; // Circular minimap
+            miniMapRenderer.domElement.style.boxShadow = '0 0 20px rgba(0, 150, 255, 0.6)';
+            miniMapRenderer.domElement.style.background = 'rgba(0, 10, 30, 0.7)';
+            document.getElementById('container').appendChild(miniMapRenderer.domElement);
+        }
+        
+        // Initialize keyboard controls
+        function initKeyboardControls() {
+            document.addEventListener('keydown', (event) => {
+                switch (event.code) {
+                    case 'ArrowUp':
+                    case 'KeyW':
+                        moveForward = true;
+                        break;
+                    case 'ArrowLeft':
+                    case 'KeyA':
+                        moveLeft = true;
+                        break;
+                    case 'ArrowDown':
+                    case 'KeyS':
+                        moveBackward = true;
+                        break;
+                    case 'ArrowRight':
+                    case 'KeyD':
+                        moveRight = true;
+                        break;
+                    case 'KeyE':
+                        if (selectedObject) {
+                            interactWithObject(selectedObject);
+                        }
+                        break;
+                }
+            });
+            
+            document.addEventListener('keyup', (event) => {
+                switch (event.code) {
+                    case 'ArrowUp':
+                    case 'KeyW':
+                        moveForward = false;
+                        break;
+                    case 'ArrowLeft':
+                    case 'KeyA':
+                        moveLeft = false;
+                        break;
+                    case 'ArrowDown':
+                    case 'KeyS':
+                        moveBackward = false;
+                        break;
+                    case 'ArrowRight':
+                    case 'KeyD':
+                        moveRight = false;
+                        break;
+                }
+            });
+        }
+        
+        // Load GLTF models
+        function loadModels() {
+            const loader = new THREE.GLTFLoader();
+            
+            // Load kitchen model
+            loader.load('./kitchen_hand_painted/scene.gltf', (gltf) => {
+                console.log('Kitchen model loaded:', gltf);
+                document.getElementById('info').textContent = 'Kitchen model loaded successfully!';
+                
+                kitchen = gltf.scene;
+                
+                // The kitchen model has very large coordinates (in thousands), so we need to:
+                // 1. Scale it down significantly
+                // 2. Center it at the origin
+                // 3. Position it properly in the scene
+                
+                // Scale down by factor of 1000 to match normal scene scale
+                kitchen.scale.set(0.001, 0.001, 0.001);
+                
+                // Center the model at origin
+                const box = new THREE.Box3().setFromObject(kitchen);
+                const center = box.getCenter(new THREE.Vector3());
+                
+                // Apply the centering transformation
+                kitchen.traverse((node) => {
+                    if (node.isObject3D) {
+                        node.position.x -= center.x;
+                        node.position.y -= center.y;
+                        node.position.z -= center.z;
+                    }
+                });
+                
+                // Position the kitchen in the scene
+                kitchen.position.set(0, 0, 0);
+                
+                // Ensure the model is visible
+                kitchen.visible = true;
+                
+                // Traverse the model to identify collision and interactive objects
+                kitchen.traverse((node) => {
+                    if (node.isMesh) {
+                        // Ensure all meshes are visible
+                        node.visible = true;
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                        
+                        // Add common furniture and wall names to collision detection
+                        if (node.name.includes('Box') || node.name.includes('Seat') || 
+                            node.name.includes('Door') || node.name.includes('Roof') ||
+                            node.name.includes('Plane') || node.name.includes('fireplac') ||
+                            node.name.includes('Wall') || node.name.includes('wall') ||
+                            node.name.includes('Sofa') || node.name.includes('sofa') ||
+                            node.name.includes('Table') || node.name.includes('table')) {
+                            collisionObjects.push(node);
+                        }
+                        
+                        // Identify interactive objects (Box043, RecordPlayer, Lamp)
+                        if (node.name.includes('Box043')) {
+                            node.userData.interactive = true;
+                            interactiveObjects.push(node);
+                            console.log('Found Electrical Box:', node.name);
+                        }
+                        
+                        if (node.name.includes('RecordPlayer')) {
+                            node.userData.interactive = true;
+                            interactiveObjects.push(node);
+                            console.log('Found Record Player:', node.name);
+                        }
+                        
+                        if (node.name.includes('Lamp') || node.name.includes('lamp')) {
+                            node.userData.interactive = true;
+                            interactiveObjects.push(node);
+                            console.log('Found Lamp:', node.name);
+                        }
+                        
+                        // Identify lab door
+                        if (node.name.includes('Door') && node.name.includes('Lab')) {
+                            labDoor = node;
+                            // Initially close the door
+                            node.rotation.y = 0; // Closed position
+                        }
+                    }
+                });
+                
+                // Add the kitchen to the scene
+                scene.add(kitchen);
+                
+                // Log to confirm the kitchen was added
+                console.log('Kitchen added to scene');
+                
+                // Adjust camera position to see the kitchen
+                camera.position.set(0, 1.6, 3);
+                
+            }, (progress) => {
+                // Log loading progress
+                if (progress.total > 0) {
+                    const percent = Math.round((progress.loaded / progress.total) * 100);
+                    document.getElementById('info').textContent = `Loading kitchen model: ${percent}%`;
+                    console.log('Loading progress:', percent + '%');
+                }
+            }, (error) => {
+                console.error('Error loading kitchen model:', error);
+                document.getElementById('info').textContent = 'Error loading kitchen model. Check console for details.';
+                
+                // Add a simple cube as a fallback so user can see something
+                const geometry = new THREE.BoxGeometry(1, 1, 1);
+                const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+                const cube = new THREE.Mesh(geometry, material);
+                scene.add(cube);
+                console.log('Fallback cube added to scene');
+            });
+        }
+        
+        // Check for collisions
+        function checkCollisions(position) {
+            // Create a bounding sphere for the player
+            const playerSphere = new THREE.Sphere(position, 0.3); // Player radius
+            
+            // Check collision with each object
+            for (const obj of collisionObjects) {
+                // Create bounding box for the object
+                const box = new THREE.Box3().setFromObject(obj);
+                
+                // Check if sphere intersects with box
+                if (box.intersectsSphere(playerSphere)) {
+                    return true; // Collision detected
+                }
+            }
+            
+            return false; // No collision
+        }
+        
+        // Check for nearby interactive objects
+        function checkNearbyObjects() {
+            if (interactiveObjects.length === 0) return;
+            
+            let closestObject = null;
+            let minDistance = Infinity;
+            
+            // Find the closest interactive object
+            interactiveObjects.forEach(obj => {
+                // Calculate distance to object
+                const objPosition = new THREE.Vector3();
+                obj.getWorldPosition(objPosition);
+                const distance = camera.position.distanceTo(objPosition);
+                
+                if (distance < minDistance && distance < 3.0) {
+                    minDistance = distance;
+                    closestObject = obj;
+                }
+            });
+            
+            // Update selected object
+            if (closestObject !== selectedObject) {
+                selectedObject = closestObject;
+                const message = document.getElementById('interaction-message');
+                
+                if (selectedObject) {
+                    message.style.display = 'block';
+                } else {
+                    message.style.display = 'none';
+                }
+            }
+        }
+        
+        // Interact with an object
+        function interactWithObject(object) {
+            if (!object) return;
+            
+            console.log('Interacting with object:', object.name);
+            
+            // Check what type of object it is
+            if (object.name.includes('Box043')) {
+                // Electrical panel - open cable puzzle
+                showMessage('Puzzle kabel akan muncul di sini', 'success');
+            } else if (object.name.includes('RecordPlayer')) {
+                // Record player interaction
+                showMessage('Record player berputar', 'success');
+            } else if (object.name.includes('Lamp') || object.name.includes('lamp')) {
+                // Lamp interaction
+                showMessage('Lampu menyala', 'success');
+            }
+        }
+        
+        // Show message
+        function showMessage(text, type) {
+            const message = document.getElementById('interaction-message');
+            message.textContent = text;
+            message.className = type;
+            message.style.display = 'block';
+            
+            // Clear message after 3 seconds
+            setTimeout(() => {
+                message.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Move player (first-person)
+        function movePlayer() {
+            // Store previous position for collision detection
+            const prevPosition = camera.position.clone();
+            
+            // Calculate movement direction based on camera orientation
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            direction.y = 0;
+            direction.normalize();
+            
+            const strafeDirection = new THREE.Vector3();
+            strafeDirection.crossVectors(new THREE.Vector3(0, 1, 0), direction).normalize();
+            
+            // Calculate new position
+            const newPosition = prevPosition.clone();
+            
+            // Move based on input
+            if (moveForward) {
+                newPosition.add(direction.multiplyScalar(playerSpeed));
+            }
+            if (moveBackward) {
+                newPosition.add(direction.multiplyScalar(-playerSpeed));
+            }
+            if (moveLeft) {
+                newPosition.add(strafeDirection.multiplyScalar(-playerSpeed));
+            }
+            if (moveRight) {
+                newPosition.add(strafeDirection.multiplyScalar(playerSpeed));
+            }
+            
+            // Check for collisions at new position
+            if (!checkCollisions(newPosition)) {
+                // No collision, but still check strict boundaries
+                camera.position.copy(newPosition);
+            } else {
+                // Collision detected, try moving only in X or Z direction
+                const testPositionX = prevPosition.clone();
+                const testPositionZ = prevPosition.clone();
+                
+                // Try X movement only
+                if (moveLeft || moveRight) {
+                    const xDirection = new THREE.Vector3();
+                    xDirection.crossVectors(new THREE.Vector3(0, 1, 0), direction).normalize();
+                    if (moveLeft) {
+                        testPositionX.add(xDirection.multiplyScalar(-playerSpeed));
+                    } else {
+                        testPositionX.add(xDirection.multiplyScalar(playerSpeed));
+                    }
+                    
+                    if (!checkCollisions(testPositionX)) {
+                        camera.position.copy(testPositionX);
+                    }
+                }
+                
+                // Try Z movement only
+                if (moveForward || moveBackward) {
+                    const zDirection = direction.clone();
+                    if (moveForward) {
+                        testPositionZ.add(zDirection.multiplyScalar(playerSpeed));
+                    } else {
+                        testPositionZ.add(zDirection.multiplyScalar(-playerSpeed));
+                    }
+                    
+                    if (!checkCollisions(testPositionZ)) {
+                        camera.position.copy(testPositionZ);
+                    }
+                }
+            }
+            
+            // Boundary constraints (keep player within room)
+            const roomBoundaryX = 4.5;
+            const roomBoundaryZ = 3.5;
+            
+            camera.position.x = Math.max(-roomBoundaryX, Math.min(roomBoundaryX, camera.position.x));
+            camera.position.z = Math.max(-roomBoundaryZ, Math.min(roomBoundaryZ, camera.position.z));
+            
+            // Check for nearby interactive objects
+            checkNearbyObjects();
+            
+            // Update mini-map camera to follow player
+            if (miniMapCamera) {
+                miniMapCamera.position.x = camera.position.x;
+                miniMapCamera.position.z = camera.position.z;
+            }
+        }
+
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // Update mini-map
+            if (miniMapRenderer) {
+                miniMapRenderer.setSize(150, 150);
+            }
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+            
+            // Move player
+            movePlayer();
+            
+            // Render main scene
+            try {
+                renderer.render(scene, camera);
+            } catch (e) {
+                console.error('Error rendering scene:', e);
+            }
+            
+            // Render mini-map if available
+            if (miniMapRenderer && miniMapCamera) {
+                try {
+                    miniMapRenderer.render(scene, miniMapCamera);
+                } catch (e) {
+                    console.error('Error rendering minimap:', e);
+                }
+            }
+            
+            // Log every 60 frames to check if animation is running
+            if (Math.floor(clock.elapsedTime * 60) % 60 === 0) {
+                console.log('Animation running, scene children:', scene.children.length);
+            }
+        }
+
+        // Start everything
+        init();
+    </script>
+</body>
+</html>

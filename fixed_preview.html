@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest - Level 1 Living Room</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Comic Neue', 'Comic Sans MS', cursive, sans-serif;
+        }
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        #interaction-message {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 20px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 10px;
+            display: none;
+        }
+        #debug-info {
+            position: absolute;
+            top: 60px;
+            left: 10px;
+            color: #00ff00;
+            font-size: 14px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-width: 400px;
+        }
+        #error-info {
+            position: absolute;
+            top: 150px;
+            left: 10px;
+            color: #ff0000;
+            font-size: 14px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-width: 400px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="hud">
+            <div>Level 1 - Ruang Tamu</div>
+            <div id="energy-keys">Kunci Energi: 0/2</div>
+        </div>
+        <div id="interaction-message">Tekan E untuk berinteraksi</div>
+        <div id="debug-info">Debug Info: Initializing...</div>
+        <div id="error-info"></div>
+    </div>
+
+    <!-- Include Three.js and GLTFLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Main variables
+        let scene, camera, renderer;
+        let livingRoom, student;
+        let mixer, clock = new THREE.Clock();
+        let debugInfo = document.getElementById('debug-info');
+        let errorInfo = document.getElementById('error-info');
+        
+        // Override console.error to display errors on screen
+        const originalConsoleError = console.error;
+        console.error = function() {
+            originalConsoleError.apply(console, arguments);
+            const errorMessage = Array.from(arguments).map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+            ).join(' ');
+            errorInfo.innerHTML = errorMessage;
+            errorInfo.style.display = 'block';
+        };
+        
+        // Initialize the scene
+        function init() {
+            debugInfo.innerHTML = 'Creating scene...';
+            
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB); // Sky blue background
+            scene.fog = new THREE.Fog(0x87CEEB, 10, 20);
+
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 1.5, 2); // Better initial position
+
+            // Create renderer
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.shadowMap.enabled = true;
+                document.getElementById('container').appendChild(renderer.domElement);
+                debugInfo.innerHTML = 'Renderer created successfully';
+            } catch (e) {
+                debugInfo.innerHTML = 'Error creating renderer: ' + e.message;
+                console.error('Error creating renderer:', e);
+                return;
+            }
+
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(3, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 1024;
+            directionalLight.shadow.mapSize.height = 1024;
+            scene.add(directionalLight);
+
+            // Add a simple test cube to verify Three.js is working
+            const geometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+            const material = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+            const cube = new THREE.Mesh(geometry, material);
+            cube.position.set(0, 0.25, -2); // Position in front of camera
+            scene.add(cube);
+            
+            debugInfo.innerHTML = 'Added test cube. Loading models...';
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Load models
+            loadModels();
+            
+            // Start animation
+            animate();
+        }
+        
+        // Load GLTF models
+        function loadModels() {
+            const loader = new THREE.GLTFLoader();
+            
+            // Load living room model
+            debugInfo.innerHTML = 'Loading living room model...';
+            loader.load('./living_room_night_-_custom_home_environment/scene.gltf', (gltf) => {
+                debugInfo.innerHTML = 'Living room model loaded successfully!';
+                console.log('Living room model loaded:', gltf);
+                
+                livingRoom = gltf.scene;
+                livingRoom.scale.set(1, 1, 1);
+                livingRoom.position.set(0, 0, 0);
+                scene.add(livingRoom);
+                
+                debugInfo.innerHTML = 'Living room added to scene. Objects in scene: ' + scene.children.length;
+            }, undefined, (error) => {
+                debugInfo.innerHTML = 'Error loading living room model: ' + error.message;
+                console.error('Error loading living room model:', error);
+            });
+
+            // Load walking character model
+            debugInfo.innerHTML = 'Loading character model...';
+            loader.load('./vivi_manga_student_girl_style.glb', (gltf) => {
+                debugInfo.innerHTML = 'Character model loaded successfully!';
+                console.log('Character model loaded:', gltf);
+                
+                student = gltf.scene;
+                student.scale.set(0.5, 0.5, 0.5);
+                student.position.set(0, 0, -2); // Position in front of camera
+                student.rotation.y = Math.PI;
+                scene.add(student);
+                
+                debugInfo.innerHTML = 'Character added to scene. Objects in scene: ' + scene.children.length;
+            }, undefined, (error) => {
+                debugInfo.innerHTML = 'Error loading character model: ' + error.message;
+                console.error('Error loading character model:', error);
+            });
+        }
+
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+            
+            // Update animation mixer
+            if (mixer) {
+                mixer.update(delta);
+            }
+            
+            // Rotate test cube
+            if (scene.children.length > 2) {
+                scene.children[2].rotation.y += 0.01;
+            }
+            
+            // Render scene
+            renderer.render(scene, camera);
+        }
+
+        // Start everything
+        init();
+    </script>
+</body>
+</html>

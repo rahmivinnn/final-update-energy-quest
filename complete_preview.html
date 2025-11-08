@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest - Complete Preview</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+        .preview-section {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .preview-section h2 {
+            margin-top: 0;
+            color: #4cc9f0;
+            border-bottom: 2px solid #4cc9f0;
+            padding-bottom: 10px;
+        }
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .preview-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+        .preview-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .preview-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        .preview-card-content {
+            padding: 15px;
+        }
+        .preview-card h3 {
+            margin: 0 0 10px 0;
+            color: #e94560;
+        }
+        .preview-card p {
+            margin: 0;
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        .main-preview {
+            height: 600px;
+            border: 3px solid #4cc9f0;
+            border-radius: 10px;
+            overflow: hidden;
+            background: black;
+            margin-top: 20px;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .character-images {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        .character-card {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            width: 200px;
+        }
+        .character-card img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid #4cc9f0;
+        }
+        .instructions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .instruction-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .instruction-card h3 {
+            color: #f8f9fa;
+            margin-top: 0;
+        }
+        .key {
+            display: inline-block;
+            padding: 2px 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background: #e94560;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 10px 5px;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: #ff6b81;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        .btn-secondary {
+            background: #0f3460;
+        }
+        .btn-secondary:hover {
+            background: #1a4a8a;
+        }
+        .level-indicator {
+            text-align: center;
+            font-size: 1.2em;
+            margin: 10px 0;
+            color: #4cc9f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Energy Quest</h1>
+            <p>Interactive 3D Adventure Game</p>
+        </div>
+        
+        <div class="preview-section">
+            <h2>Main Game Preview</h2>
+            <div class="level-indicator">Level 1 - Living Room</div>
+            <div class="main-preview">
+                <iframe src="http://localhost:8001" id="mainFrame"></iframe>
+            </div>
+            <div style="text-align: center; margin-top: 15px;">
+                <button class="btn" onclick="refreshPreview()">Refresh Preview</button>
+                <button class="btn btn-secondary" onclick="toggleFullscreen()">Toggle Fullscreen</button>
+            </div>
+        </div>
+        
+        <div class="preview-section">
+            <h2>Character Selection</h2>
+            <div class="character-images">
+                <div class="character-card">
+                    <img src="short.png" alt="Character 1">
+                    <h3>Karakter 1</h3>
+                    <p>Uses short.png as preview image</p>
+                </div>
+                <div class="character-card">
+                    <img src="long.png" alt="Character 2">
+                    <h3>Karakter 2</h3>
+                    <p>Uses long.png as preview image</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="preview-section">
+            <h2>Game Levels</h2>
+            <div class="preview-grid">
+                <div class="preview-card" onclick="loadLevel('preview.html')">
+                    <div class="preview-card-content">
+                        <h3>Level 1 - Living Room</h3>
+                        <p>Starting area with electrical puzzles and interactive objects</p>
+                    </div>
+                </div>
+                <div class="preview-card" onclick="loadLevel('kitchen.html')">
+                    <div class="preview-card-content">
+                        <h3>Level 2 - Kitchen</h3>
+                        <p>Continue your adventure in the kitchen environment</p>
+                    </div>
+                </div>
+                <div class="preview-card" onclick="loadLevel('chem_lab.html')">
+                    <div class="preview-card-content">
+                        <h3>Level 3 - Chemistry Lab</h3>
+                        <p>Explore the chemistry lab for more puzzles</p>
+                    </div>
+                </div>
+                <div class="preview-card" onclick="loadLevel('basement.html')">
+                    <div class="preview-card-content">
+                        <h3>Level 4 - Basement</h3>
+                        <p>Final level in the mysterious basement</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="preview-section">
+            <h2>How to Play</h2>
+            <div class="instructions">
+                <div class="instruction-card">
+                    <h3>Movement Controls</h3>
+                    <p>Use <span class="key">W</span> <span class="key">A</span> <span class="key">S</span> <span class="key">D</span> keys or arrow keys to move around the environment.</p>
+                    <p>On mobile devices, use the on-screen joystick in the bottom-left corner.</p>
+                </div>
+                <div class="instruction-card">
+                    <h3>Interaction</h3>
+                    <p>Approach interactive objects (highlighted in green) and press <span class="key">E</span> to interact.</p>
+                    <p>Solve puzzles to collect energy keys needed to progress.</p>
+                </div>
+                <div class="instruction-card">
+                    <h3>Objective</h3>
+                    <p>Collect both energy keys by solving puzzles:</p>
+                    <p>1. Electrical circuit puzzle</p>
+                    <p>2. TV puzzle</p>
+                    <p>Once both keys are collected, the kitchen door will unlock.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function loadLevel(level) {
+            document.getElementById('mainFrame').src = `http://localhost:8001/${level}`;
+        }
+        
+        function refreshPreview() {
+            const frame = document.getElementById('mainFrame');
+            frame.src = frame.src;
+        }
+        
+        function toggleFullscreen() {
+            const frame = document.getElementById('mainFrame');
+            if (frame.requestFullscreen) {
+                frame.requestFullscreen();
+            } else if (frame.webkitRequestFullscreen) {
+                frame.webkitRequestFullscreen();
+            } else if (frame.msRequestFullscreen) {
+                frame.msRequestFullscreen();
+            }
+        }
+        
+        // Check if server is running
+        fetch('http://localhost:8001')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Server not responding');
+                }
+            })
+            .catch(error => {
+                console.error('Server error:', error);
+                alert('Warning: The local server does not appear to be running. Please ensure the server is running on port 8001 for the preview to work correctly.');
+            });
+    </script>
+</body>
+</html>

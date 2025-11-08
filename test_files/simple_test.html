@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple 3D Test</title>
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #000;
+        }
+        #info { 
+            position: absolute; 
+            top: 10px; 
+            width: 100%; 
+            text-align: center; 
+            color: white; 
+            font-family: Arial, sans-serif;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">Initializing...</div>
+    
+    <!-- Include Three.js and GLTFLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    
+    <script>
+        // Main variables
+        let scene, camera, renderer;
+        let model;
+        
+        // Initialize the scene
+        function init() {
+            document.getElementById('info').textContent = 'Creating scene...';
+            
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x00ff00); // Bright green background to differentiate
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 1, 5);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+            
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Load a simple cube to test if Three.js is working
+            document.getElementById('info').textContent = 'Creating test cube...';
+            const geometry = new THREE.BoxGeometry(1, 1, 1);
+            const material = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+            const cube = new THREE.Mesh(geometry, material);
+            scene.add(cube);
+            model = cube;
+            
+            document.getElementById('info').textContent = 'Test cube created. Loading GLTF model...';
+            
+            // Load GLTF model
+            const loader = new THREE.GLTFLoader();
+            loader.load('./living_room_night_-_custom_home_environment/scene.gltf', 
+                (gltf) => {
+                    document.getElementById('info').textContent = 'Model loaded successfully!';
+                    scene.remove(model); // Remove test cube
+                    model = gltf.scene;
+                    model.scale.set(0.5, 0.5, 0.5);
+                    model.position.set(0, 0, 0);
+                    scene.add(model);
+                }, 
+                undefined, 
+                (error) => {
+                    document.getElementById('info').textContent = 'Error loading model: ' + error.message;
+                    console.error('Error loading model:', error);
+                }
+            );
+            
+            // Start animation loop
+            animate();
+        }
+        
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Rotate model if loaded
+            if (model) {
+                model.rotation.y += 0.01;
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Start everything
+        init();
+    </script>
+</body>
+</html>

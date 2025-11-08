@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest - Level 1 Living Room</title>
+    <!-- Added Comic Neue handwriting font -->
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Comic Neue', cursive, sans-serif; /* Changed to handwriting font */
+            color: #f0f0a0; /* Crayon-like yellow color */
+            font-size: 18px;
+        }
+        
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #f0f0a0; /* Crayon-like yellow color */
+            font-size: 20px;
+            text-shadow: 2px 2px 4px rgba(240, 240, 160, 0.7);
+            z-index: 100;
+            padding: 10px 20px;
+            font-family: 'Comic Neue', cursive, sans-serif;
+            letter-spacing: 1px;
+            background: transparent; /* Removed box */
+            border: none; /* Removed border */
+            border-radius: 0; /* Removed rounded corners */
+            box-shadow: none; /* Removed shadow */
+        }
+        
+        #interaction-message {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #f0f0a0; /* Crayon-like yellow color */
+            font-size: 24px;
+            text-shadow: 2px 2px 4px rgba(240, 240, 160, 0.8);
+            z-index: 100;
+            padding: 15px 30px;
+            font-family: 'Comic Neue', cursive, sans-serif;
+            animation: pulse 1.5s infinite;
+            background: transparent; /* Removed box */
+            border: none; /* Removed border */
+            border-radius: 0; /* Removed rounded corners */
+            box-shadow: none; /* Removed shadow */
+            display: none;
+        }
+        
+        @keyframes pulse {
+            0% { text-shadow: 2px 2px 4px rgba(240, 240, 160, 0.6); }
+            50% { text-shadow: 2px 2px 8px rgba(240, 240, 160, 0.9); }
+            100% { text-shadow: 2px 2px 4px rgba(240, 240, 160, 0.6); }
+        }
+        
+        #puzzle-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(20, 20, 40, 0.7) 0%, rgba(5, 5, 15, 0.8) 100%);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(3px);
+        }
+        
+        #puzzle-content {
+            width: 85%;
+            height: 85%;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            font-family: 'Comic Neue', cursive, sans-serif;
+            background: transparent; /* Removed box */
+            border: none; /* Removed border */
+            border-radius: 0; /* Removed rounded corners */
+            box-shadow: none; /* Removed shadow */
+        }
+        
+        #puzzle-title {
+            text-align: center;
+            font-size: 36px;
+            color: #a0f0f0; /* Crayon-like cyan color */
+            margin-bottom: 25px;
+            font-family: 'Comic Neue', cursive, sans-serif;
+            text-shadow: 2px 2px 4px rgba(160, 240, 240, 0.8);
+            letter-spacing: 2px;
+        }
+        
+        #circuit-container {
+            flex: 1;
+            padding: 30px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            background: transparent; /* Removed box */
+            border: none; /* Removed border */
+            border-radius: 0; /* Removed rounded corners */
+            box-shadow: none; /* Removed shadow */
+        }
+        
+        .component {
+            width: 85%;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+            color: #a0f0f0; /* Crayon-like cyan color */
+            font-family: 'Comic Neue', cursive, sans-serif;
+            font-size: 20px;
+            text-shadow: 1px 1px 3px rgba(160, 240, 240, 0.7);
+            background: transparent; /* Removed box */
+            border: none; /* Removed border */
+            border-radius: 0; /* Removed rounded corners */
+            box-shadow: none; /* Removed shadow */
+        }
+        
+        .terminal {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #a0f0f0; /* Crayon-like cyan color */
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(160, 240, 240, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .positive {
+            right: -12px;
+            background: linear-gradient(135deg, #f0a0a0, #e97080); /* Crayon-like pink/red */
+            box-shadow: 0 0 8px rgba(233, 112, 128, 0.8);
+        }
+        
+        .negative {
+            left: -12px;
+            background: linear-gradient(135deg, #a0f0c0, #70d0f0); /* Crayon-like green/blue */
+            box-shadow: 0 0 8px rgba(112, 208, 240, 0.8);
+        }
+        
+        .wire {
+            position: absolute;
+            height: 5px;
+            background: #a0f0f0; /* Crayon-like cyan color */
+            transform-origin: 0 0;
+            z-index: 10;
+            box-shadow: 0 0 5px rgba(160, 240, 240, 0.7);
+        }
+        
+        .wire.positive {
+            background: linear-gradient(90deg, #f0a0a0, #e97080); /* Crayon-like pink/red */
+            box-shadow: 0 0 5px rgba(233, 112, 128, 0.7);
+        }
+        
+        .wire.negative {
+            background: linear-gradient(90deg, #a0f0c0, #70d0f0); /* Crayon-like green/blue */
+            box-shadow: 0 0 5px rgba(112, 208, 240, 0.7);
+        }
+        
+        #puzzle-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+        
+        #puzzle-message {
+            text-align: center;
+            min-height: 35px;
+            margin: 20px 0;
+            font-weight: bold;
+            font-size: 22px;
+            font-family: 'Comic Neue', cursive, sans-serif;
+        }
+        
+        .success {
+            color: #a0f0a0; /* Crayon-like green color */
+            text-shadow: 2px 2px 4px rgba(160, 240, 160, 0.7);
+        }
+        
+        .error {
+            color: #f0a0a0; /* Crayon-like red color */
+            text-shadow: 2px 2px 4px rgba(240, 160, 160, 0.7);
+        }
+        
+        button {
+            background: transparent;
+            color: #f0f0a0; /* Crayon-like yellow color */
+            border: none;
+            padding: 12px 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 20px;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+            font-family: 'Comic Neue', cursive, sans-serif;
+            text-shadow: 2px 2px 4px rgba(240, 240, 160, 0.5);
+        }
+        
+        button:hover {
+            transform: scale(1.1);
+            text-shadow: 2px 2px 6px rgba(240, 240, 160, 0.9);
+        }
+        
+        #close-puzzle {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            width: 50px;
+            height: 50px;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #f0f0a0; /* Crayon-like yellow color */
+            font-family: 'Comic Neue', cursive, sans-serif;
+        }
+        
+        #close-puzzle:hover {
+            transform: scale(1.2);
+            text-shadow: 2px 2px 6px rgba(240, 160, 160, 0.9);
+        }
+        
+        /* Enhanced Gaming Joystick styles for mobile */
+        #joystick-container {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 150px;
+            height: 150px;
+            z-index: 100;
+            display: none; /* Hidden by default on desktop */
+        }
+        
+        #joystick-base {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(30, 30, 60, 0.9) 0%, rgba(10, 10, 30, 0.95) 70%);
+            border: 3px solid rgba(100, 200, 255, 0.8);
+            border-radius: 50%;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 20px rgba(0, 150, 255, 0.6),
+                        inset 0 0 15px rgba(0, 100, 200, 0.4);
+        }
+        
+        #joystick-thumb {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle at center, rgba(100, 200, 255, 0.9) 0%, rgba(50, 150, 255, 0.95) 70%);
+            border: 3px solid rgba(200, 240, 255, 0.9);
+            border-radius: 50%;
+            top: 40px;
+            left: 40px;
+            box-shadow: 0 0 15px rgba(100, 200, 255, 0.9),
+                        inset 0 0 10px rgba(200, 240, 255, 0.7);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        
+        #joystick-thumb::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            top: 20px;
+            left: 20px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        #joystick-directional {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .joystick-arrow {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(200, 240, 255, 0.7);
+            border-top: none;
+            border-left: none;
+        }
+        
+        #arrow-up {
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-45deg);
+        }
+        
+        #arrow-down {
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%) rotate(135deg);
+        }
+        
+        #arrow-left {
+            top: 50%;
+            left: 15px;
+            transform: translateY(-50%) rotate(135deg);
+        }
+        
+        #arrow-right {
+            top: 50%;
+            right: 15px;
+            transform: translateY(-50%) rotate(-45deg);
+        }
+        
+        /* Enhanced Instructions button - Fixed to match requirements */
+        #instructions-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background-color: white;
+            border-radius: 50%;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+            transition: all 0.3s ease;
+            color: #333;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            border: 2px solid #ddd;
+        }
+        
+        #instructions-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* Instructions panel */
+        #instructions-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 700px;
+            padding: 30px;
+            z-index: 300;
+            display: none;
+            font-family: 'Comic Neue', cursive, sans-serif;
+            background: transparent; /* Removed box */
+            border: none; /* Removed border */
+            border-radius: 0; /* Removed rounded corners */
+            box-shadow: none; /* Removed shadow */
+        }
+        
+        #instructions-panel h2 {
+            text-align: center;
+            color: #a0f0f0; /* Crayon-like cyan color */
+            font-size: 36px;
+            margin-top: 0;
+            text-shadow: 2px 2px 4px rgba(160, 240, 240, 0.8);
+            letter-spacing: 2px;
+        }
+        
+        #instructions-content {
+            color: #f0f0a0; /* Crayon-like yellow color */
+            font-size: 20px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+        
+        .instructions-section {
+            margin-bottom: 25px;
+        }
+        
+        .instructions-section h3 {
+            color: #a0f0f0; /* Crayon-like cyan color */
+            font-size: 26px;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 3px rgba(160, 240, 240, 0.7);
+        }
+        
+        .instructions-section ul {
+            padding-left: 25px;
+            margin: 10px 0;
+        }
+        
+        .instructions-section li {
+            margin-bottom: 8px;
+            text-shadow: 1px 1px 2px rgba(240, 240, 160, 0.5);
+        }
+        
+        #close-instructions {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #f0f0a0; /* Crayon-like yellow color */
+            font-family: 'Comic Neue', cursive, sans-serif;
+        }
+        
+        #close-instructions:hover {
+            transform: scale(1.2);
+            text-shadow: 2px 2px 4px rgba(240, 160, 160, 0.9);
+        }
+        
+        #instructions-close-btn {
+            display: block;
+            margin: 0 auto;
+            color: #f0f0a0; /* Crayon-like yellow color */
+            padding: 10px 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            font-family: 'Comic Neue', cursive, sans-serif;
+            text-shadow: 2px 2px 4px rgba(240, 240, 160, 0.5);
+        }
+        
+        #instructions-close-btn:hover {
+            transform: scale(1.1);
+            text-shadow: 2px 2px 6px rgba(240, 240, 160, 0.9);
+        }
+        
+        /* Mobile detection */
+        @media (max-width: 768px) {
+            #joystick-container {
+                display: block;
+            }
+            
+            #instructions-btn {
+                top: 15px;
+                right: 15px;
+                width: 50px;
+                height: 50px;
+                font-size: 28px;
+            }
+            
+            #instructions-panel {
+                width: 90%;
+                padding: 20px;
+            }
+            
+            #instructions-panel h2 {
+                font-size: 28px;
+            }
+            
+            #instructions-content {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="hud">
+            <div>Level 1 - Ruang Tamu</div>
+            <div id="energy-keys">Kunci Energi: 0/2</div>
+        </div>
+        <div id="interaction-message">Tekan E untuk berinteraksi</div>
+        
+        <!-- Enhanced Instructions Button -->
+        <div id="instructions-btn">?</div>
+        
+        <!-- Instructions Panel -->
+        <div id="instructions-panel">
+            <div id="close-instructions">X</div>
+            <h2>PETUNJUK PERMAINAN</h2>
+            <div id="instructions-content">
+                <div class="instructions-section">
+                    <h3>TUJUAN PERMAINAN</h3>
+                    <p>Selamat datang di Level 1 - Ruang Tamu! Tujuan Anda adalah menghidupkan lampu dengan menyambungkan kabel listrik dengan benar.</p>
+                </div>
+                
+                <div class="instructions-section">
+                    <h3>KONTROL PERMAINAN</h3>
+                    <ul>
+                        <li><strong>Desktop:</strong> Gunakan tombol WASD atau panah untuk menggerakkan karakter</li>
+                        <li><strong>Mobile:</strong> Gunakan joystick di kiri bawah untuk menggerakkan karakter</li>
+                        <li><strong>Interaksi:</strong> Tekan tombol E saat dekat objek untuk berinteraksi</li>
+                    </ul>
+                </div>
+                
+                <div class="instructions-section">
+                    <h3>TANTANGAN LEVEL</h3>
+                    <ul>
+                        <li>Selesaikan puzzle kabel listrik untuk menghidupkan lampu</li>
+                        <li>Nyalakan TV untuk mendapatkan kunci energi</li>
+                        <li>Buka pintu dapur untuk melanjutkan ke level berikutnya</li>
+                    </ul>
+                </div>
+                
+                <div class="instructions-section">
+                    <h3>TIPS BERMAIN</h3>
+                    <ul>
+                        <li>Gunakan minimap di kanan atas untuk orientasi</li>
+                        <li>Perhatikan objek yang berwarna kuning - itu menandakan objek interaktif</li>
+                        <li>Sambungkan kabel dari baterai → saklar → lampu untuk menyelesaikan puzzle</li>
+                    </ul>
+                </div>
+            </div>
+            <button id="instructions-close-btn">TUTUP</button>
+        </div>
+        
+        <div id="puzzle-overlay">
+            <div id="puzzle-content">
+                <div id="puzzle-title">Puzzle Kabel Listrik</div>
+                <div id="puzzle-message">Sambungkan kabel dalam urutan yang benar</div>
+                <div id="circuit-container">
+                    <div id="battery">
+                        <div class="component">
+                            <span class="component-name">Baterai</span>
+                            <div class="terminal positive" id="battery-pos"></div>
+                            <div class="terminal negative" id="battery-neg"></div>
+                        </div>
+                    </div>
+                    <div id="switch">
+                        <div class="component">
+                            <span class="component-name">Saklar</span>
+                            <div class="terminal positive" id="switch-pos"></div>
+                            <div class="terminal negative" id="switch-neg"></div>
+                        </div>
+                    </div>
+                    <div id="bulb">
+                        <div class="component">
+                            <span class="component-name">Lampu</span>
+                            <div class="terminal positive" id="bulb-pos"></div>
+                            <div class="terminal negative" id="bulb-neg"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="puzzle-controls">
+                    <button id="reset-puzzle">Reset</button>
+                    <button id="check-puzzle">Periksa</button>
+                </div>
+            </div>
+            <div id="close-puzzle">X</div>
+        </div>
+        
+        <!-- Enhanced Gaming Joystick for mobile -->
+        <div id="joystick-container">
+            <div id="joystick-base">
+                <div id="joystick-directional">
+                    <div class="joystick-arrow" id="arrow-up"></div>
+                    <div class="joystick-arrow" id="arrow-down"></div>
+                    <div class="joystick-arrow" id="arrow-left"></div>
+                    <div class="joystick-arrow" id="arrow-right"></div>
+                </div>
+            </div>
+            <div id="joystick-thumb"></div>
+        </div>
+    </div>
+
+    <!-- Include Three.js and GLTFLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Main variables
+        let scene, camera, renderer;
+        let miniMapCamera, miniMapRenderer;
+        let livingRoom, student;
+        let mixer, clock = new THREE.Clock();
+        let highlightPulse = 0;
+        let highlightDirection = 0.02;
+        
+        // Collision detection
+        let collisionObjects = [];
+        
+        // Game state
+        let gameState = {
+            energyKeys: 0,
+            puzzlesSolved: {
+                cable: false,
+                tv: false
+            },
+            doorUnlocked: false,
+            canTransition: false,
+            roomLighting: 'dim' // 'dim' or 'bright'
+        };
+        
+        // Door object reference
+        let kitchenDoor = null;
+        let doorOpenProgress = 0;
+        let transitionTriggered = false;
+        
+        // Interactive objects
+        let interactiveObjects = [];
+        let selectedObject = null;
+        
+        // Movement variables
+        let moveForward = false;
+        let moveBackward = false;
+        let moveLeft = false;
+        let moveRight = false;
+        let studentSpeed = 0.07;
+        
+        // Puzzle state
+        let wires = [];
+        let connections = [];
+        let isDragging = false;
+        let dragStart = null;
+        let tempWire = null;
+
+        // Initialize the scene
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x222222); // Dim room lighting
+            scene.fog = new THREE.Fog(0x222222, 10, 20);
+
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 1.5, 2); // Better initial position
+
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.getElementById('container').appendChild(renderer.domElement);
+
+            // Create mini-map camera and renderer
+            createMiniMap();
+
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.3); // Dim ambient light
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5); // Dim directional light
+            directionalLight.position.set(3, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 1024;
+            directionalLight.shadow.mapSize.height = 1024;
+            scene.add(directionalLight);
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Initialize controls
+            initKeyboardControls();
+            initJoystickControls(); // Initialize mobile joystick controls
+            
+            // Initialize puzzle controls
+            initPuzzleControls();
+            
+            // Initialize instructions panel
+            initInstructionsPanel();
+
+            // Load models
+            loadModels();
+        }
+        
+        // Create mini-map
+        function createMiniMap() {
+            // Create mini-map camera (orthographic view from top) - closer view
+            miniMapCamera = new THREE.OrthographicCamera(-3, 3, 3, -3, 0.1, 100);
+            miniMapCamera.position.set(0, 8, 0); // Closer position above the scene
+            miniMapCamera.lookAt(0, 0, 0); // Look down at the center
+            miniMapCamera.up.set(0, 0, -1); // Adjust up vector
+            
+            // Create mini-map renderer
+            miniMapRenderer = new THREE.WebGLRenderer({ alpha: true });
+            miniMapRenderer.setSize(150, 150);
+            miniMapRenderer.domElement.style.position = 'absolute';
+            miniMapRenderer.domElement.style.top = '20px';
+            miniMapRenderer.domElement.style.right = '20px';
+            miniMapRenderer.domElement.style.border = '4px solid rgba(0, 200, 255, 0.8)'; // Thick border as required
+            miniMapRenderer.domElement.style.borderRadius = '50%'; // Circular minimap
+            miniMapRenderer.domElement.style.boxShadow = '0 0 20px rgba(0, 150, 255, 0.6)';
+            miniMapRenderer.domElement.style.background = 'rgba(0, 10, 30, 0.7)';
+            document.getElementById('container').appendChild(miniMapRenderer.domElement);
+        }
+        
+        // Initialize keyboard controls
+        function initKeyboardControls() {
+            document.addEventListener('keydown', (event) => {
+                switch (event.code) {
+                    case 'ArrowUp':
+                    case 'KeyW':
+                        moveForward = true;
+                        break;
+                    case 'ArrowLeft':
+                    case 'KeyA':
+                        moveLeft = true;
+                        break;
+                    case 'ArrowDown':
+                    case 'KeyS':
+                        moveBackward = true;
+                        break;
+                    case 'ArrowRight':
+                    case 'KeyD':
+                        moveRight = true;
+                        break;
+                    case 'KeyE':
+                        if (selectedObject) {
+                            interactWithObject(selectedObject);
+                        }
+                        break;
+                }
+            });
+            
+            document.addEventListener('keyup', (event) => {
+                switch (event.code) {
+                    case 'ArrowUp':
+                    case 'KeyW':
+                        moveForward = false;
+                        break;
+                    case 'ArrowLeft':
+                    case 'KeyA':
+                        moveLeft = false;
+                        break;
+                    case 'ArrowDown':
+                    case 'KeyS':
+                        moveBackward = false;
+                        break;
+                    case 'ArrowRight':
+                    case 'KeyD':
+                        moveRight = false;
+                        break;
+                }
+            });
+        }
+        
+        // Initialize mobile joystick controls
+        function initJoystickControls() {
+            const joystickContainer = document.getElementById('joystick-container');
+            const joystickThumb = document.getElementById('joystick-thumb');
+            const joystickBase = document.getElementById('joystick-base');
+            
+            let joystickActive = false;
+            let joystickCenterX, joystickCenterY;
+            let joystickRadius;
+            let deadZone = 0.2; // 20% dead zone for more precise control
+            
+            // Get joystick dimensions
+            function getJoystickDimensions() {
+                const rect = joystickBase.getBoundingClientRect();
+                joystickCenterX = rect.left + rect.width / 2;
+                joystickCenterY = rect.top + rect.height / 2;
+                joystickRadius = rect.width / 2;
+            }
+            
+            // Initialize dimensions
+            getJoystickDimensions();
+            
+            // Handle window resize
+            window.addEventListener('resize', getJoystickDimensions);
+            
+            // Touch start event
+            joystickThumb.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                joystickActive = true;
+                joystickThumb.style.transition = 'none';
+                getJoystickDimensions(); // Update dimensions on touch
+                console.log('Joystick touch start');
+            });
+            
+            // Touch move event
+            document.addEventListener('touchmove', (e) => {
+                if (!joystickActive) return;
+                e.preventDefault();
+                
+                const touch = e.touches[0];
+                const deltaX = touch.clientX - joystickCenterX;
+                const deltaY = touch.clientY - joystickCenterY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                
+                // Normalize direction
+                const normalizedX = deltaX / distance;
+                const normalizedY = deltaY / distance;
+                
+                // Apply dead zone
+                let adjustedDistance = Math.max(0, distance - (joystickRadius * deadZone));
+                const clampedDistance = Math.min(adjustedDistance, joystickRadius * (1 - deadZone));
+                
+                // Calculate position within dead zone adjusted range
+                const clampedX = normalizedX * clampedDistance;
+                const clampedY = normalizedY * clampedDistance;
+                
+                // Move thumb with smooth animation
+                joystickThumb.style.transform = `translate(${clampedX - 35}px, ${clampedY - 35}px)`;
+                
+                // Update movement based on joystick position with enhanced sensitivity
+                const sensitivity = 1.5;
+                const normalizedClampedX = clampedX / (joystickRadius * (1 - deadZone));
+                const normalizedClampedY = clampedY / (joystickRadius * (1 - deadZone));
+                
+                // Forward/backward (Z axis)
+                if (normalizedClampedY < -0.3) {
+                    moveForward = true;
+                    moveBackward = false;
+                } else if (normalizedClampedY > 0.3) {
+                    moveBackward = true;
+                    moveForward = false;
+                } else {
+                    moveForward = false;
+                    moveBackward = false;
+                }
+                
+                // Left/right (X axis)
+                if (normalizedClampedX < -0.3) {
+                    moveLeft = true;
+                    moveRight = false;
+                } else if (normalizedClampedX > 0.3) {
+                    moveRight = true;
+                    moveLeft = false;
+                } else {
+                    moveLeft = false;
+                    moveRight = false;
+                }
+                
+                console.log('Joystick move:', normalizedClampedX, normalizedClampedY, 'Movement:', moveForward, moveBackward, moveLeft, moveRight);
+            });
+            
+            // Touch end event
+            document.addEventListener('touchend', (e) => {
+                if (!joystickActive) return;
+                e.preventDefault();
+                
+                joystickActive = false;
+                
+                // Reset thumb position with smooth animation
+                joystickThumb.style.transition = 'transform 0.2s ease-out';
+                joystickThumb.style.transform = 'translate(-50%, -50%)';
+                
+                // Reset movement
+                moveForward = false;
+                moveBackward = false;
+                moveLeft = false;
+                moveRight = false;
+                
+                console.log('Joystick touch end');
+            });
+        }
+        
+        // Initialize puzzle controls
+        function initPuzzleControls() {
+            document.getElementById('reset-puzzle').addEventListener('click', resetPuzzle);
+            document.getElementById('check-puzzle').addEventListener('click', checkPuzzleSolution);
+            document.getElementById('close-puzzle').addEventListener('click', closePuzzle);
+            
+            // Add event listeners for terminals
+            document.querySelectorAll('.terminal').forEach(terminal => {
+                terminal.addEventListener('mousedown', startDrag);
+            });
+            
+            // Add mouse events for dragging
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', endDrag);
+        }
+        
+        // Initialize instructions panel
+        function initInstructionsPanel() {
+            const instructionsBtn = document.getElementById('instructions-btn');
+            const instructionsPanel = document.getElementById('instructions-panel');
+            const closeInstructions = document.getElementById('close-instructions');
+            const instructionsCloseBtn = document.getElementById('instructions-close-btn');
+            
+            instructionsBtn.addEventListener('click', () => {
+                instructionsPanel.style.display = 'block';
+            });
+            
+            closeInstructions.addEventListener('click', () => {
+                instructionsPanel.style.display = 'none';
+            });
+            
+            instructionsCloseBtn.addEventListener('click', () => {
+                instructionsPanel.style.display = 'none';
+            });
+        }
+
+        // Load GLTF models
+        function loadModels() {
+            const loader = new THREE.GLTFLoader();
+            
+            // Load living room model
+            loader.load('./living_room_night_-_custom_home_environment/scene.gltf', (gltf) => {
+                livingRoom = gltf.scene;
+                livingRoom.scale.set(1, 1, 1);
+                livingRoom.position.set(0, 0, 0);
+                livingRoom.traverse((node) => {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                        
+                        // Make some objects interactive
+                        if (node.name.includes('Box043') || node.name.includes('RecordPlayer') || node.name.includes('Lamp') || node.name.includes('lamp')) {
+                            node.userData.interactive = true;
+                            interactiveObjects.push(node);
+                            
+                            // Add visual marker above interactive objects
+                            const box = new THREE.Box3().setFromObject(node);
+                            const markerGeometry = new THREE.SphereGeometry(0.3, 32, 32);
+                            const markerMaterial = new THREE.MeshBasicMaterial({ 
+                                color: 0xffff00, // Yellow marker
+                                transparent: true,
+                                opacity: 0.9
+                            });
+                            const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+                            
+                            // Position marker above the object
+                            const center = new THREE.Vector3();
+                            box.getCenter(center);
+                            marker.position.set(center.x, box.max.y + 0.8, center.z);
+                            
+                            marker.userData.interactiveMarker = true;
+                            marker.visible = false; // Hidden by default
+                            scene.add(marker);
+                            node.userData.marker = marker;
+                        }
+                        
+                        // Identify kitchen door
+                        if (node.name.includes('Door') && node.name.includes('Kitchen')) {
+                            kitchenDoor = node;
+                            // Initially close the door
+                            node.rotation.y = 0; // Closed position
+                        }
+                        
+                        // Add collision objects (furniture, walls, etc.)
+                        // Add common furniture names to collision detection
+                        if (node.name.includes('Box') || node.name.includes('Seat') || 
+                            node.name.includes('Door') || node.name.includes('Roof') ||
+                            node.name.includes('Plane') || node.name.includes('fireplac') ||
+                            node.name.includes('Wall') || node.name.includes('wall')) {
+                            collisionObjects.push(node);
+                        }
+                    }
+                });
+                scene.add(livingRoom);
+            }, undefined, (error) => {
+                console.error('Error loading living room model:', error);
+            });
+
+            // Load walking character model
+            loader.load('./vivi_manga_student_girl_style.glb', (gltf) => {
+                student = gltf.scene;
+                student.scale.set(0.5, 0.5, 0.5);
+                student.position.set(0, 0, 0); // Position in the center of the living room
+                // Rotate the character to face forward (adjust as needed)
+                student.rotation.y = Math.PI; // Rotate 180 degrees to face forward
+                student.traverse((node) => {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                    }
+                });
+                
+                // Add animation mixer if animations exist
+                if (gltf.animations && gltf.animations.length > 0) {
+                    mixer = new THREE.AnimationMixer(student);
+                    const action = mixer.clipAction(gltf.animations[0]);
+                    action.play();
+                    // Store action for speed control
+                    student.userData.walkAction = action;
+                }
+                
+                scene.add(student);
+            }, undefined, (error) => {
+                console.error('Error loading Vivi Manga character model:', error);
+                
+                // Fallback to original student model if Vivi Manga model fails
+                loader.load('./japanese_anime_cute_long_hair_student/scene.gltf', (gltf) => {
+                    student = gltf.scene;
+                    student.scale.set(0.8, 0.8, 0.8);
+                    student.position.set(0, 0, 0); // Position in the center of the living room
+                    student.traverse((node) => {
+                        if (node.isMesh) {
+                            node.castShadow = true;
+                            node.receiveShadow = true;
+                        }
+                    });
+                    
+                    scene.add(student);
+                }, undefined, (error) => {
+                    console.error('Error loading fallback student model:', error);
+                });
+            });
+        }
+        
+        // Interact with an object
+        function interactWithObject(object) {
+            if (!object) return;
+            
+            // Check what type of object it is
+            if (object.name.includes('Box043')) {
+                // Electrical panel - open cable puzzle
+                openPuzzle('cable');
+            } else if (object.name.includes('RecordPlayer')) {
+                // TV/Record player - check if we can interact
+                if (gameState.puzzlesSolved.cable) {
+                    openPuzzle('tv');
+                } else {
+                    showMessage('Puzzle kabel belum diselesaikan!', 'error');
+                }
+            } else if (object.name.includes('Lamp') || object.name.includes('lamp')) {
+                // Lamp interaction - check if circuit is solved
+                if (gameState.puzzlesSolved.cable) {
+                    // Turn on the 3D lamp
+                    turnOn3DLamp(object);
+                } else {
+                    showMessage('Sambungkan kabel terlebih dahulu!', 'error');
+                }
+            }
+        }
+        
+        // Turn on the 3D lamp in the scene
+        function turnOn3DLamp(lampObject) {
+            showMessage('Menyalakan lampu 3D...', 'success');
+            
+            // Animate the lamp turning on
+            let intensity = 0;
+            const maxIntensity = 2.0;
+            const step = 0.05;
+            
+            // Create a point light at the lamp position
+            const lampPosition = new THREE.Vector3();
+            lampObject.getWorldPosition(lampPosition);
+            
+            const lampLight = new THREE.PointLight(0xffaa33, 0, 10); // Warm yellow light
+            lampLight.position.set(lampPosition.x, lampPosition.y + 0.5, lampPosition.z);
+            lampLight.castShadow = true;
+            scene.add(lampLight);
+            
+            // Store reference to the lamp light
+            lampObject.userData.lampLight = lampLight;
+            
+            // Animate the light intensity
+            const lightUpInterval = setInterval(() => {
+                intensity += step;
+                lampLight.intensity = intensity;
+                
+                // Also make the lamp object emissive
+                lampObject.traverse((child) => {
+                    if (child.isMesh) {
+                        // Store original emissive if not already stored
+                        if (!child.userData.originalEmissive) {
+                            child.userData.originalEmissive = child.material.emissive.getHex();
+                        }
+                        // Gradually increase emissive
+                        const emissiveValue = Math.min(0.5, intensity / maxIntensity);
+                        child.material.emissive.setHex(0xffaa33); // Warm yellow
+                        child.material.emissiveIntensity = emissiveValue;
+                    }
+                });
+                
+                if (intensity >= maxIntensity) {
+                    clearInterval(lightUpInterval);
+                    showMessage('Lampu 3D telah menyala!', 'success');
+                    
+                    // Update game state
+                    if (!gameState.puzzlesSolved.tv) {
+                        gameState.puzzlesSolved.tv = true;
+                        gameState.energyKeys++;
+                        document.getElementById('energy-keys').textContent = `Kunci Energi: ${gameState.energyKeys}/2`;
+                        
+                        // Unlock kitchen door
+                        gameState.doorUnlocked = true;
+                    }
+                }
+            }, 50);
+        }
+        
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+            
+            // Update animation mixer
+            if (mixer) {
+                // Adjust animation speed based on movement
+                const isMoving = moveForward || moveBackward || moveLeft || moveRight;
+                mixer.timeScale = isMoving ? 1.0 : 0.5; // Slower animation when idle
+                mixer.update(delta);
+                
+                // Also adjust specific action speed
+                if (student && student.userData.walkAction) {
+                    student.userData.walkAction.setEffectiveTimeScale(isMoving ? 1.0 : 0.5);
+                }
+            }
+            
+            // Move student character and update camera
+            moveStudent();
+            
+            // Update highlight pulse effect
+            updateHighlightPulse();
+            
+            // Animate door opening if unlocked
+            if (gameState.doorUnlocked && kitchenDoor && doorOpenProgress < 1) {
+                doorOpenProgress += 0.01;
+                // Rotate door open (adjust axis and angle as needed for the model)
+                kitchenDoor.rotation.y = Math.PI * 0.5 * doorOpenProgress; // Open 90 degrees
+                
+                // Enable transition when door is fully open
+                if (doorOpenProgress >= 1) {
+                    gameState.canTransition = true;
+                    showMessage('Pintu dapur terbuka! Anda dapat melanjutkan ke Level 2.', 'success');
+                }
+            }
+            
+            // Check for level transition
+            checkLevelTransition();
+            
+            // Render main scene
+            renderer.render(scene, camera);
+            
+            // Render mini-map if available
+            if (miniMapRenderer && miniMapCamera && student) {
+                // Update mini-map camera to follow student
+                miniMapCamera.position.x = student.position.x;
+                miniMapCamera.position.z = student.position.z;
+                
+                // Render mini-map
+                miniMapRenderer.render(scene, miniMapCamera);
+            }
+        }
+
+        // Start everything
+        init();
+        animate();
+    </script>
+</body>
+</html>

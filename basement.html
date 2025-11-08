@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest - Level 4 Basement</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Comic Neue', cursive;
+        }
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        #interaction-message {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 20px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 10px;
+            display: none;
+        }
+        #puzzle-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #puzzle-content {
+            background: #16213e;
+            width: 80%;
+            height: 80%;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        #puzzle-title {
+            text-align: center;
+            font-size: 28px;
+            color: #e94560;
+            margin-bottom: 20px;
+        }
+        #circuit-container {
+            flex: 1;
+            background: #0f3460;
+            border-radius: 10px;
+            padding: 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .component {
+            width: 80%;
+            height: 60px;
+            background: #1a1a2e;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+            border: 2px solid #4cc9f0;
+        }
+        .terminal {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4cc9f0;
+            cursor: pointer;
+        }
+        .positive {
+            right: -10px;
+            background: #e94560;
+            box-shadow: 0 0 10px #e94560;
+        }
+        .negative {
+            left: -10px;
+            background: #4cc9f0;
+            box-shadow: 0 0 10px #4cc9f0;
+        }
+        .wire {
+            position: absolute;
+            height: 4px;
+            background: #4cc9f0;
+            transform-origin: 0 0;
+            z-index: 10;
+        }
+        .wire.positive {
+            background: #e94560;
+            box-shadow: 0 0 5px #e94560;
+        }
+        .wire.negative {
+            background: #4cc9f0;
+            box-shadow: 0 0 5px #4cc9f0;
+        }
+        #puzzle-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        #puzzle-message {
+            text-align: center;
+            min-height: 30px;
+            margin: 15px 0;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .success {
+            color: #4ade80;
+        }
+        .error {
+            color: #f87171;
+        }
+        button {
+            background: #0f3460;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 0 10px;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background: #e94560;
+            transform: translateY(-2px);
+        }
+        #close-puzzle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #e94560;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="hud">
+            <div>Level 4 - Basement</div>
+            <div id="energy-keys">Kunci Energi: 3/4</div>
+        </div>
+        <div id="interaction-message">Tekan E untuk berinteraksi</div>
+        <div id="puzzle-overlay">
+            <div id="puzzle-content">
+                <div id="puzzle-title">Puzzle Kabel Listrik</div>
+                <div id="puzzle-message">Sambungkan kabel dalam urutan yang benar</div>
+                <div id="circuit-container">
+                    <div id="battery">
+                        <div class="component">
+                            <span class="component-name">Baterai</span>
+                            <div class="terminal positive" id="battery-pos"></div>
+                            <div class="terminal negative" id="battery-neg"></div>
+                        </div>
+                    </div>
+                    <div id="switch">
+                        <div class="component">
+                            <span class="component-name">Saklar</span>
+                            <div class="terminal positive" id="switch-pos"></div>
+                            <div class="terminal negative" id="switch-neg"></div>
+                        </div>
+                    </div>
+                    <div id="bulb">
+                        <div class="component">
+                            <span class="component-name">Lampu</span>
+                            <div class="terminal positive" id="bulb-pos"></div>
+                            <div class="terminal negative" id="bulb-neg"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="puzzle-controls">
+                    <button id="reset-puzzle">Reset</button>
+                    <button id="check-puzzle">Periksa</button>
+                </div>
+            </div>
+            <div id="close-puzzle">X</div>
+        </div>
+    </div>
+
+    <!-- Include Three.js and GLTFLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Main variables
+        let scene, camera, renderer;
+        let miniMapCamera, miniMapRenderer;
+        let basement, student;
+        let mixer, clock = new THREE.Clock();
+        let highlightPulse = 0;
+        let highlightDirection = 0.02;
+        
+        // Collision detection
+        let collisionObjects = [];
+        
+        // Game state
+        let gameState = {
+            energyKeys: 3,
+            puzzlesSolved: {
+                cable: false,
+                tv: false
+            },
+            doorUnlocked: false
+        };
+        
+        // Interactive objects
+        let interactiveObjects = [];
+        let selectedObject = null;
+        
+        // Movement variables
+        let moveForward = false;
+        let moveBackward = false;
+        let moveLeft = false;
+        let moveRight = false;
+        let studentSpeed = 0.05;
+        
+        // Puzzle state
+        let wires = [];
+        let connections = [];
+        let isDragging = false;
+        let dragStart = null;
+        let tempWire = null;
+
+        // Initialize the scene
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x222222); // Dark gray background for basement
+            scene.fog = new THREE.Fog(0x222222, 10, 20);
+
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(1, 2, -1); // Position behind the character (adjusted for new character position)
+
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.getElementById('container').appendChild(renderer.domElement);
+
+            // Create mini-map camera and renderer
+            createMiniMap();
+
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            directionalLight.position.set(3, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 1024;
+            directionalLight.shadow.mapSize.height = 1024;
+            scene.add(directionalLight);
+
+            // Add some point lights for basement atmosphere
+            const pointLight1 = new THREE.PointLight(0xffaa00, 0.5, 10);
+            pointLight1.position.set(2, 2, 2);
+            scene.add(pointLight1);
+
+            const pointLight2 = new THREE.PointLight(0xffaa00, 0.5, 10);
+            pointLight2.position.set(-2, 2, -2);
+            scene.add(pointLight2);
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Initialize keyboard controls
+            initKeyboardControls();
+            
+            // Initialize puzzle controls
+            initPuzzleControls();
+
+            // Load models
+            loadModels();
+        }
+        
+        // Initialize keyboard controls
+        function initKeyboardControls() {
+            document.addEventListener('keydown', (event) => {
+                switch (event.code) {
+                    case 'ArrowUp':
+                    case 'KeyW':
+                        moveForward = true;
+                        break;
+                    case 'ArrowLeft':
+                    case 'KeyA':
+                        moveLeft = true;
+                        break;
+                    case 'ArrowDown':
+                    case 'KeyS':
+                        moveBackward = true;
+                        break;
+                    case 'ArrowRight':
+                    case 'KeyD':
+                        moveRight = true;
+                        break;
+                    case 'KeyE':
+                        if (selectedObject) {
+                            interactWithObject(selectedObject);
+                        }
+                        break;
+                }
+            });
+            
+            document.addEventListener('keyup', (event) => {
+                switch (event.code) {
+                    case 'ArrowUp':
+                    case 'KeyW':
+                        moveForward = false;
+                        break;
+                    case 'ArrowLeft':
+                    case 'KeyA':
+                        moveLeft = false;
+                        break;
+                    case 'ArrowDown':
+                    case 'KeyS':
+                        moveBackward = false;
+                        break;
+                    case 'ArrowRight':
+                    case 'KeyD':
+                        moveRight = false;
+                        break;
+                }
+            });
+        }
+        
+        // Initialize puzzle controls
+        function initPuzzleControls() {
+            document.getElementById('reset-puzzle').addEventListener('click', resetPuzzle);
+            document.getElementById('check-puzzle').addEventListener('click', checkPuzzleSolution);
+            document.getElementById('close-puzzle').addEventListener('click', closePuzzle);
+            
+            // Add event listeners for terminals
+            document.querySelectorAll('.terminal').forEach(terminal => {
+                terminal.addEventListener('mousedown', startDrag);
+            });
+            
+            // Add mouse events for dragging
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', endDrag);
+        }
+
+        // Load GLTF models
+        function loadModels() {
+            const loader = new THREE.GLTFLoader();
+            
+            // Load basement model
+            loader.load('./hawkeys_basement_1998/scene.gltf', (gltf) => {
+                basement = gltf.scene;
+                basement.scale.set(1, 1, 1);
+                basement.position.set(0, 0, 0);
+                basement.traverse((node) => {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                        
+                        // Make some objects interactive
+                        // For basement level, we'll make objects like fuse box, water heater, etc. interactive
+                        if (node.name.includes('Fuse') || node.name.includes('Box') || 
+                            node.name.includes('Heater') || node.name.includes('Water') ||
+                            node.name.includes('Pump') || node.name.includes('Tank')) {
+                            node.userData.interactive = true;
+                            interactiveObjects.push(node);
+                            
+                            // Add visual marker above interactive objects
+                            const box = new THREE.Box3().setFromObject(node);
+                            const markerGeometry = new THREE.SphereGeometry(0.3, 32, 32);
+                            const markerMaterial = new THREE.MeshBasicMaterial({ 
+                                color: 0x00ff00,
+                                transparent: true,
+                                opacity: 0.9
+                            });
+                            const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+                            
+                            // Position marker above the object
+                            const center = new THREE.Vector3();
+                            box.getCenter(center);
+                            marker.position.set(center.x, box.max.y + 0.8, center.z);
+                            
+                            marker.userData.interactiveMarker = true;
+                            marker.visible = false; // Hidden by default
+                            scene.add(marker);
+                            node.userData.marker = marker;
+                        }
+                        
+                        // Add collision objects (furniture, walls, etc.)
+                        // Add common basement furniture names to collision detection
+                        if (node.name.includes('Wall') || node.name.includes('Floor') || 
+                            node.name.includes('Stairs') || node.name.includes('Pillar') ||
+                            node.name.includes('Storage') || node.name.includes('Shelf')) {
+                            collisionObjects.push(node);
+                        }
+                    }
+                });
+                scene.add(basement);
+            }, undefined, (error) => {
+                console.error('Error loading basement model:', error);
+            });
+
+            // Load Vivi Manga character model
+            loader.load('./vivi_manga_student_girl_style.glb', (gltf) => {
+                student = gltf.scene;
+                student.scale.set(0.5, 0.5, 0.5); // Smaller character size
+                student.position.set(1, 0, 1); // Position inside the basement (adjusted to be within bounds)
+                student.rotation.y = Math.PI; // Rotate to face the basement
+                student.traverse((node) => {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                    }
+                });
+                
+                // Add animation mixer if animations exist
+                if (gltf.animations && gltf.animations.length > 0) {
+                    mixer = new THREE.AnimationMixer(student);
+                    const action = mixer.clipAction(gltf.animations[0]);
+                    action.play();
+                    // Store action for speed control
+                    student.userData.walkAction = action;
+                }
+                
+                scene.add(student);
+            }, undefined, (error) => {
+                console.error('Error loading Vivi Manga character model:', error);
+                
+                // Fallback to original student model if Vivi Manga model fails
+                loader.load('./japanese_anime_cute_long_hair_student/scene.gltf', (gltf) => {
+                    student = gltf.scene;
+                    student.scale.set(0.5, 0.5, 0.5); // Smaller character size
+                    student.position.set(1, 0, 1); // Position inside the basement (adjusted to be within bounds)
+                    student.rotation.y = Math.PI; // Rotate to face the basement
+                    student.traverse((node) => {
+                        if (node.isMesh) {
+                            node.castShadow = true;
+                            node.receiveShadow = true;
+                        }
+                    });
+                    
+                    scene.add(student);
+                }, undefined, (error) => {
+                    console.error('Error loading fallback student model:', error);
+                });
+            });
+        }
+
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // Update mini-map
+            if (miniMapRenderer) {
+                miniMapRenderer.setSize(150, 150);
+            }
+        }
+        
+        // Create mini-map
+        function createMiniMap() {
+            // Create mini-map camera (orthographic view from top)
+            miniMapCamera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
+            miniMapCamera.position.set(0, 10, 0); // Position above the scene
+            miniMapCamera.lookAt(0, 0, 0); // Look down at the center
+            miniMapCamera.up.set(0, 0, -1); // Adjust up vector
+            
+            // Create mini-map renderer
+            miniMapRenderer = new THREE.WebGLRenderer({ alpha: true });
+            miniMapRenderer.setSize(150, 150);
+            miniMapRenderer.domElement.style.position = 'absolute';
+            miniMapRenderer.domElement.style.top = '10px';
+            miniMapRenderer.domElement.style.right = '10px';
+            miniMapRenderer.domElement.style.border = '2px solid white';
+            miniMapRenderer.domElement.style.borderRadius = '50%'; // Circular mini-map
+            miniMapRenderer.domElement.style.boxShadow = '0 0 10px rgba(0, 0, 0, 0.5)';
+            document.getElementById('container').appendChild(miniMapRenderer.domElement);
+        }
+        
+        // Move student based on controls and update camera
+        function moveStudent() {
+            if (!student) return;
+            
+            // Store previous position for camera following and collision detection
+            const prevPosition = student.position.clone();
+            
+            // Move student based on keyboard input
+            if (moveForward) student.position.z -= studentSpeed;
+            if (moveBackward) student.position.z += studentSpeed;
+            if (moveLeft) student.position.x -= studentSpeed;
+            if (moveRight) student.position.x += studentSpeed;
+            
+            // Check for collisions
+            if (checkCollisions(student)) {
+                // Revert to previous position if collision detected
+                student.position.copy(prevPosition);
+            }
+            
+            // Make main camera follow the student
+            if (moveForward || moveBackward || moveLeft || moveRight) {
+                // Calculate movement delta
+                const deltaX = student.position.x - prevPosition.x;
+                const deltaZ = student.position.z - prevPosition.z;
+                
+                // Move camera to follow student from behind with smoother tracking
+                // Use direct positioning instead of delta to prevent flickering
+                camera.position.x = student.position.x;
+                camera.position.z = student.position.z - 2; // Position behind the character (adjusted distance)
+                
+                // Adjust camera height to maintain better view
+                camera.position.y = student.position.y + 2;
+                
+                // Keep camera focused on student from behind
+                camera.lookAt(student.position.x, student.position.y + 1.2, student.position.z);
+            }
+            
+            // Check for nearby interactive objects
+            checkNearbyObjects();
+        }
+        
+        // Check for collisions with objects in the scene
+        function checkCollisions(character) {
+            if (!character || collisionObjects.length === 0) return false;
+            
+            // Create a bounding box for the character
+            const characterBox = new THREE.Box3().setFromObject(character);
+            // Make it slightly smaller to allow some proximity to objects
+            characterBox.expandByScalar(-0.2);
+            
+            // Check collision with each object
+            for (const obj of collisionObjects) {
+                // Create bounding box for the object
+                const objectBox = new THREE.Box3().setFromObject(obj);
+                
+                // Check if boxes intersect
+                if (characterBox.intersectsBox(objectBox)) {
+                    return true; // Collision detected
+                }
+            }
+            
+            // Check boundaries (keep character within room)
+            // Assuming basement boundaries
+            const roomBoundaryX = 4.0; // X boundary
+            const roomBoundaryZ = 4.0; // Z boundary
+            if (Math.abs(character.position.x) > roomBoundaryX || 
+                Math.abs(character.position.z) > roomBoundaryZ) {
+                return true; // Out of bounds
+            }
+            
+            return false; // No collision
+        }
+        
+        // Check for nearby interactive objects
+        function checkNearbyObjects() {
+            if (!student || interactiveObjects.length === 0) return;
+            
+            let closestObject = null;
+            let minDistance = Infinity;
+            
+            // Find the closest interactive object
+            interactiveObjects.forEach(obj => {
+                // Calculate distance to object
+                const objPosition = new THREE.Vector3();
+                obj.getWorldPosition(objPosition);
+                const distance = student.position.distanceTo(objPosition);
+                
+                if (distance < minDistance && distance < 3.0) {
+                    minDistance = distance;
+                    closestObject = obj;
+                }
+            });
+            
+            // Update selected object
+            if (closestObject !== selectedObject) {
+                // Remove highlight from previously selected object
+                if (selectedObject) {
+                    selectedObject.traverse((child) => {
+                        if (child.isMesh) {
+                            // Reset to original color
+                            if (child.userData.originalColor) {
+                                child.material.emissive.setHex(child.userData.originalColor);
+                            } else {
+                                child.material.emissive.setHex(0x000000);
+                            }
+                        }
+                    });
+                    
+                    // Hide marker
+                    if (selectedObject.userData.marker) {
+                        selectedObject.userData.marker.visible = false;
+                    }
+                }
+                
+                selectedObject = closestObject;
+                const message = document.getElementById('interaction-message');
+                
+                // Highlight the new selected object
+                if (selectedObject) {
+                    selectedObject.traverse((child) => {
+                        if (child.isMesh) {
+                            // Store original color if not already stored
+                            if (!child.userData.originalColor) {
+                                child.userData.originalColor = child.material.emissive.getHex();
+                            }
+                            // Set strong highlight color
+                            child.material.emissive.setHex(0x00ff00);
+                        }
+                    });
+                    
+                    // Show marker
+                    if (selectedObject.userData.marker) {
+                        selectedObject.userData.marker.visible = true;
+                    }
+                    
+                    message.style.display = 'block';
+                } else {
+                    message.style.display = 'none';
+                }
+            }
+        }
+        
+        // Update highlight pulse effect
+        function updateHighlightPulse() {
+            if (selectedObject) {
+                highlightPulse += highlightDirection;
+                if (highlightPulse > 1.0) {
+                    highlightPulse = 1.0;
+                    highlightDirection *= -1;
+                } else if (highlightPulse < 0.3) {
+                    highlightPulse = 0.3;
+                    highlightDirection *= -1;
+                }
+                
+                // Apply stronger pulsing highlight effect
+                const intensity = Math.floor(highlightPulse * 0xFF) * 0x010100; // More vibrant green
+                selectedObject.traverse((child) => {
+                    if (child.isMesh) {
+                        child.material.emissive.setHex(intensity);
+                    }
+                });
+                
+                // Also pulse the marker more noticeably
+                if (selectedObject.userData.marker) {
+                    selectedObject.userData.marker.material.opacity = 0.3 + (highlightPulse * 0.7);
+                }
+            }
+        }
+        
+        // Interact with an object
+        function interactWithObject(object) {
+            if (!object) return;
+            
+            // Check what type of object it is
+            if (object.name.includes('Fuse') || object.name.includes('Box')) {
+                // Electrical panel - open cable puzzle
+                openPuzzle('cable');
+            } else if (object.name.includes('Heater') || object.name.includes('Water')) {
+                // Water heater - check if we can interact
+                if (gameState.puzzlesSolved.cable) {
+                    openPuzzle('tv');
+                } else {
+                    showMessage('Puzzle kabel belum diselesaikan!', 'error');
+                }
+            }
+        }
+        
+        // Open puzzle overlay
+        function openPuzzle(puzzleType) {
+            const overlay = document.getElementById('puzzle-overlay');
+            const title = document.getElementById('puzzle-title');
+            const message = document.getElementById('puzzle-message');
+            
+            if (puzzleType === 'cable') {
+                title.textContent = 'Puzzle Kabel Listrik';
+                message.textContent = 'Sambungkan kabel dalam urutan yang benar: Baterai → Saklar → Lampu';
+            } else if (puzzleType === 'tv') {
+                title.textContent = 'Puzzle Water Heater';
+                message.textContent = 'Nyalakan water heater dengan urutan yang benar';
+            }
+            
+            overlay.style.display = 'flex';
+        }
+        
+        // Close puzzle overlay
+        function closePuzzle() {
+            document.getElementById('puzzle-overlay').style.display = 'none';
+            resetPuzzle();
+        }
+        
+        // Show message
+        function showMessage(text, type) {
+            const message = document.getElementById('puzzle-message');
+            if (message) {
+                message.textContent = text;
+                message.className = type;
+                
+                // Clear message after 3 seconds
+                setTimeout(() => {
+                    message.textContent = '';
+                    message.className = '';
+                }, 3000);
+            }
+        }
+        
+        // Start dragging a wire
+        function startDrag(e) {
+            isDragging = true;
+            dragStart = e.target;
+            
+            // Create temporary wire
+            tempWire = document.createElement('div');
+            tempWire.className = `wire ${dragStart.classList.contains('positive') ? 'positive' : 'negative'}`;
+            document.getElementById('circuit-container').appendChild(tempWire);
+            
+            // Position wire at starting terminal
+            const rect = dragStart.getBoundingClientRect();
+            const containerRect = document.getElementById('circuit-container').getBoundingClientRect();
+            const x = rect.left + rect.width/2 - containerRect.left;
+            const y = rect.top + rect.height/2 - containerRect.top;
+            
+            tempWire.style.left = `${x}px`;
+            tempWire.style.top = `${y}px`;
+            tempWire.style.width = '0px';
+        }
+        
+        // Drag wire
+        function drag(e) {
+            if (!isDragging || !dragStart || !tempWire) return;
+            
+            // Update wire position
+            const containerRect = document.getElementById('circuit-container').getBoundingClientRect();
+            const startX = parseFloat(tempWire.style.left);
+            const startY = parseFloat(tempWire.style.top);
+            const endX = e.clientX - containerRect.left;
+            const endY = e.clientY - containerRect.top;
+            
+            // Calculate length and angle
+            const length = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+            
+            // Update wire
+            tempWire.style.width = `${length}px`;
+            tempWire.style.transform = `rotate(${angle}deg)`;
+        }
+        
+        // End dragging
+        function endDrag(e) {
+            if (!isDragging || !dragStart) return;
+            
+            isDragging = false;
+            
+            // Check if we dropped on a terminal
+            const element = document.elementFromPoint(e.clientX, e.clientY);
+            if (element && element.classList.contains('terminal') && element !== dragStart) {
+                // Check if terminals are compatible (positive to negative)
+                const isStartPositive = dragStart.classList.contains('positive');
+                const isEndPositive = element.classList.contains('positive');
+                
+                if (isStartPositive !== isEndPositive) {
+                    // Valid connection - create permanent wire
+                    createWire(dragStart, element);
+                }
+            }
+            
+            // Remove temporary wire
+            if (tempWire) {
+                tempWire.remove();
+                tempWire = null;
+            }
+            
+            dragStart = null;
+        }
+        
+        // Create a permanent wire
+        function createWire(start, end) {
+            // Check if connection already exists
+            for (const conn of connections) {
+                if ((conn.start === start && conn.end === end) || 
+                    (conn.start === end && conn.end === start)) {
+                    return; // Connection already exists
+                }
+            }
+            
+            // Create wire element
+            const wire = document.createElement('div');
+            wire.className = `wire ${start.classList.contains('positive') ? 'positive' : 'negative'}`;
+            document.getElementById('circuit-container').appendChild(wire);
+            
+            // Store connection
+            connections.push({start, end, wire});
+            
+            // Position wire
+            updateWirePosition(wire, start, end);
+        }
+        
+        // Update wire position
+        function updateWirePosition(wire, start, end) {
+            const containerRect = document.getElementById('circuit-container').getBoundingClientRect();
+            const startRect = start.getBoundingClientRect();
+            const endRect = end.getBoundingClientRect();
+            
+            const startX = startRect.left + startRect.width/2 - containerRect.left;
+            const startY = startRect.top + startRect.height/2 - containerRect.top;
+            const endX = endRect.left + endRect.width/2 - containerRect.left;
+            const endY = endRect.top + endRect.height/2 - containerRect.top;
+            
+            // Calculate length and angle
+            const length = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+            
+            // Position wire
+            wire.style.left = `${startX}px`;
+            wire.style.top = `${startY}px`;
+            wire.style.width = `${length}px`;
+            wire.style.transform = `rotate(${angle}deg)`;
+        }
+        
+        // Reset puzzle
+        function resetPuzzle() {
+            // Remove all wires
+            connections.forEach(conn => conn.wire.remove());
+            connections = [];
+            
+            // Clear messages
+            document.getElementById('puzzle-message').textContent = '';
+            document.getElementById('puzzle-message').className = '';
+        }
+        
+        // Check puzzle solution
+        function checkPuzzleSolution() {
+            // Check if circuit is correctly connected
+            // Correct sequence: Battery+ → Switch+ → Bulb+ → Bulb- → Switch- → Battery-
+            const batteryPos = document.getElementById('battery-pos');
+            const batteryNeg = document.getElementById('battery-neg');
+            const switchPos = document.getElementById('switch-pos');
+            const switchNeg = document.getElementById('switch-neg');
+            const bulbPos = document.getElementById('bulb-pos');
+            const bulbNeg = document.getElementById('bulb-neg');
+            
+            // Check connections
+            const connectionsExist = [
+                isConnected(batteryPos, switchPos),
+                isConnected(switchPos, bulbPos),
+                isConnected(bulbPos, bulbNeg),
+                isConnected(bulbNeg, switchNeg),
+                isConnected(switchNeg, batteryNeg)
+            ];
+            
+            // Check if all required connections exist
+            const isCorrect = connectionsExist.every(conn => conn);
+            
+            if (isCorrect) {
+                // Success
+                showMessage('Berhasil! Kabel tersambung dengan benar.', 'success');
+                
+                // Update game state
+                if (!gameState.puzzlesSolved.cable) {
+                    gameState.puzzlesSolved.cable = true;
+                    gameState.energyKeys++;
+                    document.getElementById('energy-keys').textContent = `Kunci Energi: ${gameState.energyKeys}/4`;
+                    
+                    // In a full implementation, we would unlock the next area here
+                }
+                
+                // Close puzzle after delay
+                setTimeout(() => {
+                    closePuzzle();
+                }, 2000);
+            } else {
+                // Failure
+                showMessage('Gagal! Koneksi salah. Coba lagi.', 'error');
+            }
+        }
+        
+        // Check if two terminals are connected
+        function isConnected(terminal1, terminal2) {
+            for (const conn of connections) {
+                if ((conn.start === terminal1 && conn.end === terminal2) || 
+                    (conn.start === terminal2 && conn.end === terminal1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const delta = clock.getDelta();
+            
+            // Update animation mixer
+            if (mixer) {
+                // Adjust animation speed based on movement
+                const isMoving = moveForward || moveBackward || moveLeft || moveRight;
+                mixer.timeScale = isMoving ? 1.0 : 0.5; // Slower animation when idle
+                mixer.update(delta);
+                
+                // Also adjust specific action speed
+                if (student && student.userData.walkAction) {
+                    student.userData.walkAction.setEffectiveTimeScale(isMoving ? 1.0 : 0.5);
+                }
+            }
+            
+            // Move student character and update camera
+            moveStudent();
+            
+            // Update highlight pulse effect
+            updateHighlightPulse();
+            
+            // Render main scene
+            renderer.render(scene, camera);
+            
+            // Render mini-map if available
+            if (miniMapRenderer && miniMapCamera && student) {
+                // Update mini-map camera to follow student
+                miniMapCamera.position.x = student.position.x;
+                miniMapCamera.position.z = student.position.z;
+                
+                // Add a marker for the student in the mini-map
+                if (!student.userData.miniMapMarker) {
+                    const markerGeometry = new THREE.SphereGeometry(0.2, 16, 16);
+                    const markerMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+                    const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+                    marker.position.y = 2; // Position above the scene
+                    marker.userData.miniMapMarker = true;
+                    scene.add(marker);
+                    student.userData.miniMapMarker = marker;
+                }
+                
+                // Update marker position
+                if (student.userData.miniMapMarker) {
+                    student.userData.miniMapMarker.position.x = student.position.x;
+                    student.userData.miniMapMarker.position.z = student.position.z;
+                }
+                
+                // Render mini-map
+                miniMapRenderer.render(scene, miniMapCamera);
+            }
+        }
+
+        // Start everything
+        init();
+        animate();
+    </script>
+</body>
+</html>

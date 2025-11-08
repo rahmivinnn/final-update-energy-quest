@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest - Debug View</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: Arial, sans-serif;
+        }
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 16px;
+            text-shadow: 1px 1px 1px black;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 5px;
+            max-width: 400px;
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 10px;
+            color: white;
+            font-size: 14px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        button {
+            background: #4a90e2;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #357abd;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="info">
+            <h3>Debug View - Energy Quest</h3>
+            <div id="status">Initializing...</div>
+            <div id="details"></div>
+        </div>
+        <div id="controls">
+            <button id="resetCamera">Reset Camera</button>
+            <button id="toggleAxes">Toggle Axes</button>
+            <button id="wireframe">Toggle Wireframe</button>
+        </div>
+    </div>
+
+    <!-- Include Three.js and GLTFLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Main variables
+        let scene, camera, renderer, controls;
+        let livingRoom, student;
+        let axesHelper;
+        let showAxes = true;
+        let wireframeMode = false;
+        
+        const statusElement = document.getElementById('status');
+        const detailsElement = document.getElementById('details');
+        
+        // Initialize the scene
+        function init() {
+            statusElement.innerHTML = 'Creating scene...';
+            
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x333333);
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            resetCamera();
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.getElementById('container').appendChild(renderer.domElement);
+            
+            // Add orbit controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 7);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            // Add coordinate axes
+            addAxesHelper();
+            
+            // Add grid helper
+            const gridHelper = new THREE.GridHelper(20, 20);
+            scene.add(gridHelper);
+            
+            // Add a simple test cube
+            const geometry = new THREE.BoxGeometry(1, 1, 1);
+            const material = new THREE.MeshBasicMaterial({ 
+                color: 0xff0000,
+                wireframe: true
+            });
+            const cube = new THREE.Mesh(geometry, material);
+            cube.position.set(0, 0.5, 0);
+            scene.add(cube);
+            
+            statusElement.innerHTML = 'Scene created. Loading models...';
+            detailsElement.innerHTML = 'Scene objects: ' + scene.children.length;
+            
+            // Setup UI controls
+            document.getElementById('resetCamera').addEventListener('click', resetCamera);
+            document.getElementById('toggleAxes').addEventListener('click', toggleAxes);
+            document.getElementById('wireframe').addEventListener('click', toggleWireframe);
+            
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Load models
+            loadModels();
+            
+            // Start animation
+            animate();
+        }
+        
+        function resetCamera() {
+            camera.position.set(5, 5, 5);
+            camera.lookAt(0, 0, 0);
+            if (controls) {
+                controls.update();
+            }
+        }
+        
+        function addAxesHelper() {
+            if (axesHelper) {
+                scene.remove(axesHelper);
+            }
+            axesHelper = new THREE.AxesHelper(5);
+            scene.add(axesHelper);
+        }
+        
+        function toggleAxes() {
+            showAxes = !showAxes;
+            if (showAxes) {
+                addAxesHelper();
+            } else {
+                scene.remove(axesHelper);
+            }
+        }
+        
+        function toggleWireframe() {
+            wireframeMode = !wireframeMode;
+            scene.traverse((obj) => {
+                if (obj.isMesh) {
+                    if (obj.material) {
+                        obj.material.wireframe = wireframeMode;
+                    }
+                }
+            });
+        }
+        
+        // Load GLTF models
+        function loadModels() {
+            const loader = new THREE.GLTFLoader();
+            
+            // Load living room model
+            statusElement.innerHTML = 'Loading living room model...';
+            loader.load('./living_room_night_-_custom_home_environment/scene.gltf', (gltf) => {
+                statusElement.innerHTML = 'Living room model loaded successfully!';
+                console.log('Living room model loaded:', gltf);
+                
+                livingRoom = gltf.scene;
+                livingRoom.scale.set(1, 1, 1);
+                livingRoom.position.set(0, 0, 0);
+                
+                // Traverse and potentially modify materials
+                livingRoom.traverse((node) => {
+                    if (node.isMesh) {
+                        if (wireframeMode) {
+                            node.material.wireframe = true;
+                        }
+                    }
+                });
+                
+                scene.add(livingRoom);
+                
+                detailsElement.innerHTML = 'Scene objects: ' + scene.children.length + 
+                    '<br>Living room children: ' + (livingRoom ? livingRoom.children.length : 0);
+            }, undefined, (error) => {
+                statusElement.innerHTML = 'Error loading living room model: ' + error.message;
+                console.error('Error loading living room model:', error);
+                detailsElement.innerHTML = 'Error: ' + error.message;
+            });
+            
+            // Load character model
+            statusElement.innerHTML = 'Loading character model...';
+            loader.load('./vivi_manga_student_girl_style.glb', (gltf) => {
+                statusElement.innerHTML = 'Character model loaded successfully!';
+                console.log('Character model loaded:', gltf);
+                
+                student = gltf.scene;
+                student.scale.set(0.5, 0.5, 0.5);
+                student.position.set(2, 0, 0);
+                student.rotation.y = Math.PI;
+                
+                // Traverse and potentially modify materials
+                student.traverse((node) => {
+                    if (node.isMesh) {
+                        if (wireframeMode) {
+                            node.material.wireframe = true;
+                        }
+                    }
+                });
+                
+                scene.add(student);
+                
+                detailsElement.innerHTML = 'Scene objects: ' + scene.children.length + 
+                    '<br>Character children: ' + (student ? student.children.length : 0);
+            }, undefined, (error) => {
+                statusElement.innerHTML = 'Error loading character model: ' + error.message;
+                console.error('Error loading character model:', error);
+                detailsElement.innerHTML = 'Error: ' + error.message;
+            });
+        }
+        
+        // Handle window resize
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        // Start everything
+        init();
+    </script>
+</body>
+</html>

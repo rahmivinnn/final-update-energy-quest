@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Quest - Level 1 Puzzle Prototype</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a2e;
+            color: #eeeeee;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+        }
+        #living-room-view {
+            flex: 3;
+            position: relative;
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), 
+                        url('living_room_night_-_custom_home_environment/textures/Material_31232_baseColor.jpeg');
+            background-size: cover;
+            background-position: center;
+        }
+        #puzzle-panel {
+            flex: 1;
+            background: #16213e;
+            border-left: 3px solid #0f3460;
+            padding: 20px;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+        #panel-title {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #e94560;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.7);
+        }
+        #circuit-container {
+            flex: 1;
+            background: #0f3460;
+            border-radius: 10px;
+            padding: 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .component {
+            width: 80%;
+            height: 60px;
+            background: #1a1a2e;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+            border: 2px solid #4cc9f0;
+        }
+        .terminal {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4cc9f0;
+            cursor: pointer;
+        }
+        .positive {
+            right: -10px;
+            background: #e94560;
+            box-shadow: 0 0 10px #e94560;
+        }
+        .negative {
+            left: -10px;
+            background: #4cc9f0;
+            box-shadow: 0 0 10px #4cc9f0;
+        }
+        .wire {
+            position: absolute;
+            height: 4px;
+            background: #4cc9f0;
+            transform-origin: 0 0;
+            z-index: 10;
+        }
+        .wire.positive {
+            background: #e94560;
+            box-shadow: 0 0 5px #e94560;
+        }
+        .wire.negative {
+            background: #4cc9f0;
+            box-shadow: 0 0 5px #4cc9f0;
+        }
+        #battery .component-name {
+            color: #f8f9fa;
+        }
+        #switch .component-name {
+            color: #f8f9fa;
+        }
+        #bulb .component-name {
+            color: #f8f9fa;
+        }
+        #controls {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        button {
+            background: #0f3460;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background: #e94560;
+            transform: translateY(-2px);
+        }
+        #message {
+            text-align: center;
+            min-height: 40px;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+        #success-message {
+            color: #4ade80;
+            display: none;
+        }
+        #failure-message {
+            color: #f87171;
+            display: none;
+        }
+        #living-room-title {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 28px;
+            color: white;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+        #tv {
+            position: absolute;
+            bottom: 50px;
+            right: 50px;
+            width: 200px;
+            height: 150px;
+            background: #000;
+            border: 10px solid #333;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4ade80;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+        #tv-screen {
+            width: 90%;
+            height: 70%;
+            background: #0f3460;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #4cc9f0;
+        }
+        #kitchen-door {
+            position: absolute;
+            top: 100px;
+            left: 50px;
+            width: 80px;
+            height: 200px;
+            background: #8B4513;
+            border: 5px solid #5D2906;
+            border-radius: 5px 5px 0 0;
+        }
+        #door-handle {
+            position: absolute;
+            top: 100px;
+            right: -15px;
+            width: 15px;
+            height: 40px;
+            background: #FFD700;
+            border-radius: 3px;
+        }
+        #door-status {
+            position: absolute;
+            top: 310px;
+            left: 30px;
+            color: #f87171;
+            font-weight: bold;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="living-room-view">
+            <div id="living-room-title">Level 1 - Ruang Tamu</div>
+            <div id="tv">
+                <div id="tv-screen">TV Tua</div>
+            </div>
+            <div id="kitchen-door">
+                <div id="door-handle"></div>
+            </div>
+            <div id="door-status">TERKUNCI</div>
+        </div>
+        <div id="puzzle-panel">
+            <div id="panel-title">Puzzle Kabel Listrik</div>
+            <div id="message">
+                <div id="success-message">Berhasil! Kabel tersambung dengan benar. Lampu menyala!</div>
+                <div id="failure-message">Gagal! Koneksi salah. Coba lagi.</div>
+            </div>
+            <div id="circuit-container">
+                <div id="battery">
+                    <div class="component">
+                        <span class="component-name">Baterai</span>
+                        <div class="terminal positive" id="battery-pos"></div>
+                        <div class="terminal negative" id="battery-neg"></div>
+                    </div>
+                </div>
+                <div id="switch">
+                    <div class="component">
+                        <span class="component-name">Saklar</span>
+                        <div class="terminal positive" id="switch-pos"></div>
+                        <div class="terminal negative" id="switch-neg"></div>
+                    </div>
+                </div>
+                <div id="bulb">
+                    <div class="component">
+                        <span class="component-name">Lampu</span>
+                        <div class="terminal positive" id="bulb-pos"></div>
+                        <div class="terminal negative" id="bulb-neg"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="controls">
+                <button id="reset-btn">Reset</button>
+                <button id="check-btn">Periksa</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Puzzle state
+        let wires = [];
+        let connections = [];
+        let isDragging = false;
+        let dragStart = null;
+        let tempWire = null;
+        
+        // DOM elements
+        const circuitContainer = document.getElementById('circuit-container');
+        const resetBtn = document.getElementById('reset-btn');
+        const checkBtn = document.getElementById('check-btn');
+        const successMessage = document.getElementById('success-message');
+        const failureMessage = document.getElementById('failure-message');
+        const doorStatus = document.getElementById('door-status');
+        
+        // Initialize
+        function init() {
+            // Add event listeners for terminals
+            document.querySelectorAll('.terminal').forEach(terminal => {
+                terminal.addEventListener('mousedown', startDrag);
+            });
+            
+            // Add event listeners for buttons
+            resetBtn.addEventListener('click', resetPuzzle);
+            checkBtn.addEventListener('click', checkSolution);
+            
+            // Add mouse events for dragging
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', endDrag);
+        }
+        
+        // Start dragging a wire
+        function startDrag(e) {
+            isDragging = true;
+            dragStart = e.target;
+            
+            // Create temporary wire
+            tempWire = document.createElement('div');
+            tempWire.className = `wire ${dragStart.classList.contains('positive') ? 'positive' : 'negative'}`;
+            circuitContainer.appendChild(tempWire);
+            
+            // Position wire at starting terminal
+            const rect = dragStart.getBoundingClientRect();
+            const containerRect = circuitContainer.getBoundingClientRect();
+            const x = rect.left + rect.width/2 - containerRect.left;
+            const y = rect.top + rect.height/2 - containerRect.top;
+            
+            tempWire.style.left = `${x}px`;
+            tempWire.style.top = `${y}px`;
+            tempWire.style.width = '0px';
+        }
+        
+        // Drag wire
+        function drag(e) {
+            if (!isDragging || !dragStart || !tempWire) return;
+            
+            // Update wire position
+            const containerRect = circuitContainer.getBoundingClientRect();
+            const startX = parseFloat(tempWire.style.left);
+            const startY = parseFloat(tempWire.style.top);
+            const endX = e.clientX - containerRect.left;
+            const endY = e.clientY - containerRect.top;
+            
+            // Calculate length and angle
+            const length = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+            
+            // Update wire
+            tempWire.style.width = `${length}px`;
+            tempWire.style.transform = `rotate(${angle}deg)`;
+        }
+        
+        // End dragging
+        function endDrag(e) {
+            if (!isDragging || !dragStart) return;
+            
+            isDragging = false;
+            
+            // Check if we dropped on a terminal
+            const element = document.elementFromPoint(e.clientX, e.clientY);
+            if (element && element.classList.contains('terminal') && element !== dragStart) {
+                // Check if terminals are compatible (positive to negative)
+                const isStartPositive = dragStart.classList.contains('positive');
+                const isEndPositive = element.classList.contains('positive');
+                
+                if (isStartPositive !== isEndPositive) {
+                    // Valid connection - create permanent wire
+                    createWire(dragStart, element);
+                }
+            }
+            
+            // Remove temporary wire
+            if (tempWire) {
+                tempWire.remove();
+                tempWire = null;
+            }
+            
+            dragStart = null;
+        }
+        
+        // Create a permanent wire
+        function createWire(start, end) {
+            // Check if connection already exists
+            for (const conn of connections) {
+                if ((conn.start === start && conn.end === end) || 
+                    (conn.start === end && conn.end === start)) {
+                    return; // Connection already exists
+                }
+            }
+            
+            // Create wire element
+            const wire = document.createElement('div');
+            wire.className = `wire ${start.classList.contains('positive') ? 'positive' : 'negative'}`;
+            circuitContainer.appendChild(wire);
+            
+            // Store connection
+            connections.push({start, end, wire});
+            
+            // Position wire
+            updateWirePosition(wire, start, end);
+        }
+        
+        // Update wire position
+        function updateWirePosition(wire, start, end) {
+            const containerRect = circuitContainer.getBoundingClientRect();
+            const startRect = start.getBoundingClientRect();
+            const endRect = end.getBoundingClientRect();
+            
+            const startX = startRect.left + startRect.width/2 - containerRect.left;
+            const startY = startRect.top + startRect.height/2 - containerRect.top;
+            const endX = endRect.left + endRect.width/2 - containerRect.left;
+            const endY = endRect.top + endRect.height/2 - containerRect.top;
+            
+            // Calculate length and angle
+            const length = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+            
+            // Position wire
+            wire.style.left = `${startX}px`;
+            wire.style.top = `${startY}px`;
+            wire.style.width = `${length}px`;
+            wire.style.transform = `rotate(${angle}deg)`;
+        }
+        
+        // Reset puzzle
+        function resetPuzzle() {
+            // Remove all wires
+            connections.forEach(conn => conn.wire.remove());
+            connections = [];
+            
+            // Hide messages
+            successMessage.style.display = 'none';
+            failureMessage.style.display = 'none';
+        }
+        
+        // Check solution
+        function checkSolution() {
+            // Hide previous messages
+            successMessage.style.display = 'none';
+            failureMessage.style.display = 'none';
+            
+            // Check if circuit is correctly connected
+            // Correct sequence: Battery+ → Switch+ → Bulb+ → Bulb- → Switch- → Battery-
+            const batteryPos = document.getElementById('battery-pos');
+            const batteryNeg = document.getElementById('battery-neg');
+            const switchPos = document.getElementById('switch-pos');
+            const switchNeg = document.getElementById('switch-neg');
+            const bulbPos = document.getElementById('bulb-pos');
+            const bulbNeg = document.getElementById('bulb-neg');
+            
+            // Check connections
+            const connectionsExist = [
+                isConnected(batteryPos, switchPos),
+                isConnected(switchPos, bulbPos),
+                isConnected(bulbPos, bulbNeg),
+                isConnected(bulbNeg, switchNeg),
+                isConnected(switchNeg, batteryNeg)
+            ];
+            
+            // Check if all required connections exist
+            const isCorrect = connectionsExist.every(conn => conn);
+            
+            if (isCorrect) {
+                // Success
+                successMessage.style.display = 'block';
+                // Unlock kitchen door
+                doorStatus.textContent = "TERBUKA";
+                doorStatus.style.color = "#4ade80";
+                document.getElementById('door-handle').style.background = "#4ade80";
+            } else {
+                // Failure
+                failureMessage.style.display = 'block';
+            }
+        }
+        
+        // Check if two terminals are connected
+        function isConnected(terminal1, terminal2) {
+            for (const conn of connections) {
+                if ((conn.start === terminal1 && conn.end === terminal2) || 
+                    (conn.start === terminal2 && conn.end === terminal1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        // Initialize when page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
